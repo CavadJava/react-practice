@@ -89,6 +89,14 @@ Biznes planı olan istifadəçi üçün əsas statistika (yerləşdirilmiş elan
 - `CheckoutFlow` — ödəniş metodu seçimi + mock kart forması + təsdiq ekranı
 - `BusinessDashboard` — sadə mock statistika paneli
 
+## Mock API Qatı
+
+Əsas fokus UI/dizayndır, amma data giriş nöqtəsi real backend-ə keçidi asanlaşdıracaq şəkildə strukturlaşdırılır:
+
+- `src/api/` altında servis funksiyaları (`getListings(filters)`, `getListingById(id)`, `getPricingPlans()`, `submitCheckout(payload)` və s.) — hər biri `Promise` qaytarır və süni gecikmə (`setTimeout`) ilə real şəbəkə çağırışını simulyasiya edir.
+- Komponentlər bu funksiyaları çağırır və `loading` / `error` / `data` vəziyyətlərini idarə edir (real fetch axını kimi) — birbaşa statik importla mock data istifadə etmir.
+- Daxildə data lokal TS/JSON fayllarından gəlir; server yoxdur. Sonradan real backend qoşulanda yalnız `src/api/` daxili implementasiya dəyişəcək, komponentlər toxunulmaz qalacaq.
+
 ## Data Modeli (mock)
 
 `Listing`: id, marka, model, il, qiymət, şəhər, yürüş, yanacaq, ban növü, ötürücü qutusu, mühərrik həcmi, rəng, vəziyyət, şəkillər[], təsvir, satıcı əlaqə, VIP səviyyəsi (`standard | vip | premium_vip`), tarix.
