@@ -79,15 +79,15 @@ Cavab: `201 Created`, `{"id": 42}`.
 
 ## Deploy
 
-- Port: **8098** (host-dakı Go backend-lərin 8090-8098 aralığında növbəti boş port)
+- Port: **8099** (host-dakı Go backend-lərin 8090-8098 aralığı tamamilə tutulduğu üçün növbəti boş port — 2026-09-14 tarixində `ss -ltn` ilə yoxlanılıb)
 - Binary lokal qurulur (`GOOS=linux GOARCH=amd64 go build`), `scp`/`rsync` ilə serverə köçürülür (bu hostdakı digər Go backend-lərin nümunəsinə uyğun, CI/server-side build yoxdur)
-- Sistemd servisi: `myteslahubs-backend.service`, dedicated aşağı-səlahiyyətli istifadəçi ilə (`--no-create-home --shell /usr/sbin/nologin`), `127.0.0.1:8098`-ə bağlanır (heç vaxt `0.0.0.0`-a deyil)
+- Sistemd servisi: `myteslahubs-backend.service`, dedicated aşağı-səlahiyyətli istifadəçi ilə (`--no-create-home --shell /usr/sbin/nologin`), `127.0.0.1:8099`-ə bağlanır (heç vaxt `0.0.0.0`-a deyil)
 - Sirlər yalnız serverdəki `/opt/myteslahubs-backend/.env` faylında (mode 600)
 - **Caddy** — mövcud `myteslahubs.com { reverse_proxy 127.0.0.1:3010 }` bloku path-split olunur:
   ```
   myteslahubs.com {
       handle /api/* {
-          reverse_proxy 127.0.0.1:8098
+          reverse_proxy 127.0.0.1:8099
       }
       handle {
           reverse_proxy 127.0.0.1:3010
