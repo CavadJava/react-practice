@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Database: shared `teslahubs` Postgres instance on `157.180.73.79:5432`, existing role `teslahubs` (already has `Create role, Create DB` — this plan grants it schema-level rights, does not create a new role)
-- Schema name: `main-story` (contains a hyphen — every SQL reference MUST double-quote it: `"main-story"`; the DSN's `search_path` value must also be quoted: `search_path="main-story"`)
+- Schema name: `main-story` (contains a hyphen — every SQL reference MUST double-quote it: `"main-story"`; the DSN's `search_path` value must also be quoted: `options=-csearch_path%3D%22main-story%22`)
 - Table name: `main_story` (underscore, unquoted — only the schema name has the hyphen)
 - Backend listens on `127.0.0.1:8099` only, never `0.0.0.0` (port 8090-8098 are all occupied by other services on this host, confirmed via `ss -ltn` on 2026-09-14)
 - No authentication on any endpoint in this plan
@@ -52,7 +52,7 @@ myteslahubs-backend
 
 ```bash
 PORT=8099
-DATABASE_URL=postgres://teslahubs:REPLACE_WITH_REAL_PASSWORD@127.0.0.1:5432/teslahubs?sslmode=disable&search_path="main-story"
+DATABASE_URL=postgres://teslahubs:REPLACE_WITH_REAL_PASSWORD@127.0.0.1:5432/teslahubs?sslmode=disable&options=-csearch_path%3D%22main-story%22
 ```
 
 - [ ] **Step 4: Write `config.go`**
@@ -157,8 +157,6 @@ var migrations = []migration{
 	{
 		id: "0001_create_schema_and_main_story",
 		sql: `
-			CREATE SCHEMA IF NOT EXISTS "main-story";
-
 			CREATE TABLE "main-story".main_story (
 				id SERIAL PRIMARY KEY,
 				category TEXT NOT NULL,
@@ -195,6 +193,19 @@ var migrations = []migration{
 }
 
 func runMigrations(ctx context.Context, pool *pgxpool.Pool) error {
+	// The "main-story" schema must exist before anything else in this
+	// function runs — the connection's search_path (set via the
+	// DATABASE_URL's options=-csearch_path=... param, see .env.example)
+	// resolves to "main-story", but an unqualified CREATE TABLE (like
+	// schema_migrations right below) has nowhere to go if that schema
+	// doesn't exist yet on a brand-new database. This bootstrap step is
+	// idempotent and kept separate from the schema_migrations tracking
+	// table itself, since the tracking table can't record its own
+	// prerequisite.
+	if _, err := pool.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS "main-story";`); err != nil {
+		return fmt.Errorf("creating main-story schema: %w", err)
+	}
+
 	_, err := pool.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS schema_migrations (
 			id TEXT PRIMARY KEY,
@@ -239,7 +250,7 @@ func runMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 }
 ```
 
-**Note on the `schema_migrations` table itself:** it is created in whatever schema the connection's `search_path` resolves to — since the `.env`'s `DATABASE_URL` sets `search_path="main-story"`, both `schema_migrations` and `main_story` end up living in the `main-story` schema. This matches teslahubs-nav-backend's approach of letting `search_path` determine placement rather than schema-qualifying every single statement.
+**Note on the `schema_migrations` table itself:** it is created in whatever schema the connection's `search_path` resolves to — since the `.env`'s `DATABASE_URL` sets `options=-csearch_path%3D%22main-story%22`, both `schema_migrations` and `main_story` end up living in the `main-story` schema. This matches teslahubs-nav-backend's approach of letting `search_path` determine placement rather than schema-qualifying every single statement. On a brand-new database that schema doesn't exist yet, so `runMigrations` creates it explicitly as its very first step (see the `CREATE SCHEMA IF NOT EXISTS` call above) before creating `schema_migrations` — this was a real bug found during local end-to-end testing (Postgres refused an unqualified `CREATE TABLE` with "no schema has been selected to create in" against a fresh database) and fixed in the actual implementation.
 
 - [ ] **Step 2: Verify the file compiles**
 
@@ -614,7 +625,7 @@ Expected: builds with no errors, produces a `myteslahubs-backend` binary in the 
 
 ```bash
 createdb teslahubs 2>/dev/null || true
-PORT=8099 DATABASE_URL='postgres://localhost:5432/teslahubs?sslmode=disable&search_path="main-story"' ./myteslahubs-backend &
+PORT=8099 DATABASE_URL='postgres://localhost:5432/teslahubs?sslmode=disable&options=-csearch_path%3D%22main-story%22' ./myteslahubs-backend &
 sleep 1
 
 curl -s -X POST http://127.0.0.1:8099/api/orders \
@@ -1057,7 +1068,7 @@ Note: this also fixes the pre-existing `FocusOnStation` anti-pattern (calling `m
 Start the Go backend locally (from Task 4's Step 4 setup, reuse the same local Postgres):
 ```bash
 cd /Users/frontend/workspace/me-github/myteslahubs-backend
-PORT=8099 DATABASE_URL='postgres://localhost:5432/teslahubs?sslmode=disable&search_path="main-story"' ./myteslahubs-backend &
+PORT=8099 DATABASE_URL='postgres://localhost:5432/teslahubs?sslmode=disable&options=-csearch_path%3D%22main-story%22' ./myteslahubs-backend &
 ```
 
 Add a temporary rewrite so the Next.js dev server proxies `/api/*` to the local Go backend (mirrors what Caddy does in production) — add this to `myteslahubs-web/next.config.mjs` (create the file if it doesn't exist, or add the `rewrites` key to the existing config object):
@@ -1154,7 +1165,7 @@ ssh -i ~/.ssh/youtube-remote-webrtc_ed25519 root@157.180.73.79 "chown myteslahub
 ssh -i ~/.ssh/youtube-remote-webrtc_ed25519 root@157.180.73.79 << 'EOF'
 cat > /opt/myteslahubs-backend/.env << 'ENVEOF'
 PORT=8099
-DATABASE_URL=postgres://teslahubs:REPLACE_WITH_REAL_PASSWORD@127.0.0.1:5432/teslahubs?sslmode=disable&search_path="main-story"
+DATABASE_URL=postgres://teslahubs:REPLACE_WITH_REAL_PASSWORD@127.0.0.1:5432/teslahubs?sslmode=disable&options=-csearch_path%3D%22main-story%22
 ENVEOF
 chown myteslahubs-backend:myteslahubs-backend /opt/myteslahubs-backend/.env
 chmod 600 /opt/myteslahubs-backend/.env
