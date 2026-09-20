@@ -10,6 +10,18 @@ app, alongside the existing website and native-app-store buttons. Each
 company's tariff page URL (e.g. `https://166karqo.az/tarif`) is stored per
 company and opened in the app's existing incognito WebView.
 
+This is explicitly the first, small step toward a larger goal the user has
+described (not part of this build — see "Out of scope"): eventually storing
+each company's actual structured tariff data (weight/region/price) in its
+own table and comparing companies against each other — which is cheaper,
+which performs better — to show customers a real comparison. Collecting
+every company's tariff *URL* now is the groundwork that future effort will
+be built on (a human or a later tool visits each stored URL to extract the
+structured data). The URL itself, once stored, serves two purposes at
+once: it's a live button the customer can already tap today, and it's the
+map of where to go get real tariff numbers from later — both are true
+simultaneously, not two competing designs.
+
 ## Scope
 
 - One new nullable field on the company record: `tariffUrl` (the URL of
