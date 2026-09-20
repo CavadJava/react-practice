@@ -13,6 +13,25 @@ the earlier structured-tariffs-table spec
 (`docs/superpowers/specs/2026-09-20-kargo-directory-tariffs-table.md`),
 now that 390 real tariff rows exist across 6 companies to compare.
 
+## Data fix-up: Expargo's Türkiyə rows
+
+Before building the comparison endpoint, a data correction is needed:
+Expargo's existing 12 Türkiyə rows (seeded by the earlier
+tariffs-table plan) are split into `Türkiyə (İstanbul)` and `Türkiyə
+(Iğdır)` — two different regional prices for the same country. Per the
+user's explicit direction, this comparison feature only needs Türkiyə as
+a single country to match the other 5 companies' data shape, and
+region-level distinction is not needed right now.
+
+Fix: `UPDATE tariffs SET country = 'Türkiyə' WHERE company_id = '<Expargo
+id>' AND country IN ('Türkiyə (İstanbul)', 'Türkiyə (Iğdır)')`. This keeps
+**both** the İstanbul and Iğdır rows (12 rows total, unchanged prices) —
+just renames their `country` value so both now read `Türkiyə`. The
+practical effect: comparing "Türkiyə" will show **two** Expargo entries
+side by side (İstanbul's price and Iğdır's price), both cheaper or pricier
+than other companies independently — not collapsed into one row. This is
+an accepted, visible outcome of the fix, not a bug to hide.
+
 ## Scope
 
 - A new backend endpoint, `GET /tariffs/compare`, that takes a country and
@@ -47,11 +66,9 @@ Out of scope:
 
 Query parameters:
 - `country` (required) — exact match against `tariffs.country` (e.g.
-  `Türkiyə`, `Çin`, `ABŞ`). Note some companies store country names with
-  extra qualifiers (Expargo's `Türkiyə (İstanbul)` /
-  `Türkiyə (Iğdır)`) — this spec does not normalize these; a search for
-  `Türkiyə` will NOT match Expargo's rows (a documented limitation, not a
-  silent bug — see "Not yet done" in the tariffs-table spec's spirit).
+  `Türkiyə`, `Çin`, `ABŞ`). After the "Data fix-up" step above, all 6
+  companies use plain country names (no regional qualifiers), so this is
+  a simple exact match with no further normalization needed.
 - `weight` (required) — a decimal kilogram value. A row matches when
   `weight_min_kg <= weight AND (weight_max_kg IS NULL OR weight_max_kg >=
   weight)` — this naturally includes `per_kg_above` rows once `weight`
