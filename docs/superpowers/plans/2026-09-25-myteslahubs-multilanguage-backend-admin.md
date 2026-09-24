@@ -8,6 +8,8 @@
 
 **Tech Stack:** Go 1.26 + pgx v5 (existing `backend/`), PostgreSQL, React Native 0.87 (`mobile-admin/`), `scripts/deploy.sh` for rollout.
 
+> **Execution notes (2026-09-25, plan shipped):** three things differed from the text below and are already fixed in the code — (1) `ListProducts` had a **second caller** in `productHandlers.update` (the discount-activation check); it now passes `defaultLocale`. (2) `TranslationEditor` calls `onChanged(product.id, locale, present)` (three arguments) to match `handleTranslationChanged`. (3) **Production already had a `product_translations` table** from the rolled-back 2026-09-16 attempt (no `unit`/`badge`), so the plain `CREATE TABLE` in migration 0013 failed the first deploy (auto-rolled back, ~2 s). 0013 now uses `CREATE TABLE IF NOT EXISTS` + `ADD COLUMN IF NOT EXISTS`, with `TestTranslationsMigrationAdoptsLegacyTable` as the regression test. Lesson for Plan 2: check what the previous attempt left in production before adding schema.
+
 **Spec:** `docs/superpowers/specs/2026-09-25-myteslahubs-multilanguage-design.md` (sections 1, 4, 5, 6). Section 2, 3 and 7 (the site) are **Plan 2**, written after this plan ships.
 
 ## Global Constraints
