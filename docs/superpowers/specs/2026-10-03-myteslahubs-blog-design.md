@@ -97,17 +97,29 @@ Posts:
 
 ## 6. Site
 
-- `app/[locale]/blog/page.js` — list page: category filter chips (reusing the `FilterChips` pattern from `/magaza`),
-  cards with cover image, title, excerpt, category/subcategory badge, newest first.
-  Static with `revalidate`, same caching approach as `/magaza`.
-- `app/[locale]/blog/[slug]/page.js` — full article: cover image, title, author/date, rendered markdown body, a
-  "back to blog" link. `generateMetadata` for SEO (title/description from the post).
-  Markdown → HTML via a small dependency (e.g. `marked`) rendered server-side; output is sanitized (`sanitize-html` or
-  equivalent) before being set as HTML, since the content is admin-authored but defense in depth costs little.
+**Files:**
+- `app/[locale]/blog/page.js` — server component; fetches `GET /api/blog/categories?lang=` and
+  `GET /api/blog/posts?lang=&categoryId=&subcategoryId=` (the latter two query params read from `searchParams`), lists
+  cards newest first. Static with `revalidate = 60`, same caching approach as `/magaza`.
+- `app/[locale]/blog/BlogFilters.jsx` — client component, a **two-level** chip filter: a category chip row (plus an
+  "all" chip), and — only once a category is selected — a second row of that category's subcategory chips (plus an
+  "all subcategories" chip). Clicking a chip updates the URL's `?category=`/`&subcategory=` (slugs, not ids; the page
+  resolves slug → id against the categories response before calling the posts endpoint) and the server component
+  re-renders; no client-side post filtering, matching `/magaza`'s existing pattern of filtering through a page
+  re-render rather than an in-browser cache.
+- `app/[locale]/blog/[slug]/page.js` — full article: cover image, title, author, published date, the rendered
+  Markdown body, a "back to blog" link. `generateMetadata` for SEO (title/description from the post's `title`/`excerpt`).
+- `app/markdown.js` — a pure function `renderMarkdown(markdown: string): string` using `marked` to parse and
+  `sanitize-html` to clean the output before it is ever set as HTML, since the content is admin-authored but defense
+  in depth costs little. New dependencies: `marked`, `sanitize-html`.
+- `tests/markdown.test.mjs` — `node --test` coverage of `renderMarkdown` for headings, bold, lists, images, and a
+  sanitization case (e.g. a raw `<script>` tag in the Markdown source must not survive).
+
+**Behavior:**
 - Navbar gets a **Bloq** link (`nav.blog`), inserted after "Online Mağaza".
 - A post with no translation for the current language is simply absent from that language's list (same rule as
   products); the article page 404s for an untranslated slug+language pair. Category/subcategory chip and badge text
-  comes straight from the API's already-resolved (fallback-applied) name — the site does no fallback logic itself.
+  comes straight from the API's already-resolved (fallback-applied) `name` — the site does no fallback logic itself.
 - All new site strings that are fixed UI text (empty state, "published on", "by", "back to blog", etc.) are added to
   all 7 `messages/*.json` files, parity-checked as usual. Category/subcategory **names** are admin content from the
   API, not message-file entries.
