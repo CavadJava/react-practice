@@ -1,22 +1,23 @@
-# Monitoring Agent Implementation Plan
+# Monitoring Agent Implementation Plan (v2)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a Go agent that runs on `157.180.73.79`, exposes a localhost-only HTTP API for system metrics, systemd service control, `.env` file CRUD, file operations, and project auto-detection.
+**Goal:** Build a Go agent that runs on `157.180.73.79`, exposes a localhost-only HTTP API for: system metrics, systemd service control, TCP port status check, `.env` file CRUD, file operations, and project+component auto-detection.
 
-**Architecture:** Go binary listens on `127.0.0.1:9191`. Backend calls it directly over localhost. Agent never exposed externally. Runs as `monitoring-agent.service` systemd unit.
+**Architecture:** Go binary listens on `127.0.0.1:9191`. Backend calls it over localhost only. Never exposed externally. Runs as `monitoring-agent.service` systemd unit.
 
-**Tech Stack:** Go 1.21+, `net/http` stdlib, `gopkg.in/yaml.v3` for config, `github.com/shirou/gopsutil/v3` for metrics
+**Tech Stack:** Go 1.21+, `net/http` stdlib, `gopkg.in/yaml.v3`, `github.com/shirou/gopsutil/v3`
 
 ## Global Constraints
 
-- Agent binds ONLY to `127.0.0.1:9191` — never `0.0.0.0`
+- Agent binds ONLY to `127.0.0.1:9191`
 - All responses are `application/json`
-- Config file: `/etc/monitoring-agent/config.yaml`
+- Config: `/etc/monitoring-agent/config.yaml`
 - Binary: `/usr/local/bin/monitoring-agent`
 - systemd unit: `monitoring-agent.service`
-- Scan root dirs default: `["/home/deploy", "/var/www"]`
-- A project candidate = subdirectory containing `.env` file
+- Default scan roots: `["/home/deploy", "/var/www"]`
+- A project candidate = directory under a scan root containing subdirs with `.env` files
+- A component candidate = subdirectory of a project dir that contains a `.env` file
 
 ---
 
@@ -24,23 +25,25 @@
 
 ```
 monitoring-agent/
-├── main.go                  # entry point, HTTP server setup
+├── main.go
 ├── config/
-│   └── config.go            # load /etc/monitoring-agent/config.yaml
-├── handler/
-│   ├── metrics.go           # GET /metrics
-│   ├── service.go           # GET|POST /service/:name/...
-│   ├── env.go               # GET|POST|PUT|DELETE /env
-│   ├── files.go             # GET|POST|DELETE /files
-│   └── projects.go          # GET /projects/scan
+│   └── config.go
 ├── agent/
-│   ├── metrics.go           # CPU/RAM/disk collection via gopsutil
-│   ├── service.go           # systemctl wrapper
-│   ├── env.go               # .env parse/write
-│   ├── files.go             # file list/upload/delete
-│   └── scan.go              # auto-detect projects
-├── config.yaml.example      # example config for /etc/monitoring-agent/
-└── monitoring-agent.service # systemd unit file
+│   ├── metrics.go       # CPU/RAM/disk via gopsutil
+│   ├── service.go       # systemctl wrapper
+│   ├── port.go          # TCP port open check
+│   ├── env.go           # .env parse/write
+│   ├── files.go         # file list/upload/delete
+│   └── scan.go          # project+component auto-detection
+├── handler/
+│   ├── metrics.go
+│   ├── service.go
+│   ├── port.go
+│   ├── env.go
+│   ├── files.go
+│   └── scan.go
+├── config.yaml.example
+└── monitoring-agent.service
 ```
 
 ---
@@ -53,21 +56,24 @@ monitoring-agent/
 - Create: `monitoring-agent/config.yaml.example`
 
 **Interfaces:**
-- Produces: `config.Config` struct with fields `Port int`, `ScanDirs []string`
+- Produces: `config.Config{Port int, ScanDirs []string}`
 - Produces: `config.Load(path string) (*Config, error)`
 
-- [ ] **Step 1: Init Go module**
+- [ ] **Step 1: Init module**
 
 ```bash
 mkdir -p monitoring-agent
 cd monitoring-agent
 go mod init monitoring-agent
+go get gopkg.in/yaml.v3
+go get github.com/shirou/gopsutil/v3/cpu
+go get github.com/shirou/gopsutil/v3/mem
+go get github.com/shirou/gopsutil/v3/disk
 ```
 
-- [ ] **Step 2: Write config.go**
+- [ ] **Step 2: Write config/config.go**
 
 ```go
-// config/config.go
 package config
 
 import (
@@ -118,6 +124,7 @@ import (
     "log"
     "net/http"
     "monitoring-agent/config"
+    "monitoring-agent/handler"
 )
 
 func main() {
@@ -126,16 +133,22 @@ func main() {
         log.Fatalf("config: %v", err)
     }
     mux := http.NewServeMux()
+    mux.HandleFunc("/metrics", handler.Metrics)
+    mux.HandleFunc("/service/", handler.Service)
+    mux.HandleFunc("/port", handler.Port)
+    mux.HandleFunc("/env", handler.Env)
+    mux.HandleFunc("/files", handler.Files)
+    mux.HandleFunc("/scan", handler.Scan(cfg.ScanDirs))
+
     addr := fmt.Sprintf("127.0.0.1:%d", cfg.Port)
     log.Printf("monitoring-agent listening on %s", addr)
     log.Fatal(http.ListenAndServe(addr, mux))
 }
 ```
 
-- [ ] **Step 5: Install deps and build**
+- [ ] **Step 5: Build to verify no errors**
 
 ```bash
-go get gopkg.in/yaml.v3
 go build ./...
 ```
 
@@ -143,7 +156,7 @@ go build ./...
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): scaffold Go module and config loader"
+git commit -m "feat(agent): scaffold and config loader"
 ```
 
 ---
@@ -153,23 +166,13 @@ git commit -m "feat(agent): scaffold Go module and config loader"
 **Files:**
 - Create: `monitoring-agent/agent/metrics.go`
 - Create: `monitoring-agent/handler/metrics.go`
-- Modify: `monitoring-agent/main.go` — register route
 
 **Interfaces:**
 - Produces: `agent.GetMetrics() (*Metrics, error)`
-- Produces: `Metrics` struct: `CPUPercent float64`, `RAMUsed uint64`, `RAMTotal uint64`, `DiskUsed uint64`, `DiskTotal uint64`
-- Produces: `GET /metrics` → `{"cpu_percent":12.3,"ram_used":1024,"ram_total":4096,"disk_used":20480,"disk_total":102400}`
+- Produces: `Metrics{CPUPercent float64, RAMUsed uint64, RAMTotal uint64, DiskUsed uint64, DiskTotal uint64}`
+- Produces: `GET /metrics` → `{"cpu_percent":12.3,"ram_used":1073741824,"ram_total":8589934592,"disk_used":10737418240,"disk_total":107374182400}`
 
-- [ ] **Step 1: Install gopsutil**
-
-```bash
-cd monitoring-agent
-go get github.com/shirou/gopsutil/v3/cpu
-go get github.com/shirou/gopsutil/v3/mem
-go get github.com/shirou/gopsutil/v3/disk
-```
-
-- [ ] **Step 2: Write agent/metrics.go**
+- [ ] **Step 1: Write agent/metrics.go**
 
 ```go
 package agent
@@ -211,7 +214,7 @@ func GetMetrics() (*Metrics, error) {
 }
 ```
 
-- [ ] **Step 3: Write handler/metrics.go**
+- [ ] **Step 2: Write handler/metrics.go**
 
 ```go
 package handler
@@ -233,13 +236,7 @@ func Metrics(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- [ ] **Step 4: Register route in main.go**
-
-```go
-mux.HandleFunc("/metrics", handler.Metrics)
-```
-
-- [ ] **Step 5: Manual test**
+- [ ] **Step 3: Manual test**
 
 ```bash
 go run . &
@@ -248,11 +245,11 @@ curl http://127.0.0.1:9191/metrics
 kill %1
 ```
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): add /metrics endpoint (CPU/RAM/disk)"
+git commit -m "feat(agent): /metrics endpoint"
 ```
 
 ---
@@ -262,12 +259,11 @@ git commit -m "feat(agent): add /metrics endpoint (CPU/RAM/disk)"
 **Files:**
 - Create: `monitoring-agent/agent/service.go`
 - Create: `monitoring-agent/handler/service.go`
-- Modify: `monitoring-agent/main.go` — register routes
 
 **Interfaces:**
-- Produces: `agent.ServiceStatus(name string) (string, error)` → returns `"active"`, `"inactive"`, `"failed"`, or `"unknown"`
-- Produces: `agent.ServiceAction(name, action string) error` — action is `"start"`, `"stop"`, or `"restart"`
-- Produces: `GET /service/{name}/status` → `{"name":"autopulse.service","status":"active"}`
+- Produces: `agent.ServiceStatus(name string) (string, error)` → `"active"` | `"inactive"` | `"failed"` | `"unknown"`
+- Produces: `agent.ServiceAction(name, action string) error` — action: `"start"` | `"stop"` | `"restart"`
+- Produces: `GET /service/{name}/status` → `{"name":"autopulse-backend.service","status":"active"}`
 - Produces: `POST /service/{name}/start|stop|restart` → `{"ok":true}` or `{"error":"..."}`
 
 - [ ] **Step 1: Write agent/service.go**
@@ -282,16 +278,12 @@ import (
 )
 
 func ServiceStatus(name string) (string, error) {
-    out, err := exec.Command("systemctl", "is-active", name).Output()
-    if err != nil {
-        // is-active exits non-zero for inactive/failed — that's expected
-        status := strings.TrimSpace(string(out))
-        if status == "" {
-            return "unknown", nil
-        }
-        return status, nil
+    out, _ := exec.Command("systemctl", "is-active", name).Output()
+    status := strings.TrimSpace(string(out))
+    if status == "" {
+        return "unknown", nil
     }
-    return strings.TrimSpace(string(out)), nil
+    return status, nil
 }
 
 func ServiceAction(name, action string) error {
@@ -316,91 +308,146 @@ import (
     "monitoring-agent/agent"
 )
 
-func ServiceStatus(w http.ResponseWriter, r *http.Request) {
-    // path: /service/{name}/status
-    parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-    if len(parts) < 3 {
-        http.Error(w, "invalid path", http.StatusBadRequest)
-        return
-    }
-    name := parts[1]
-    status, err := agent.ServiceStatus(name)
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
-        return
-    }
+func Service(w http.ResponseWriter, r *http.Request) {
     w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(map[string]string{"name": name, "status": status})
-}
-
-func ServiceAction(w http.ResponseWriter, r *http.Request) {
-    if r.Method != http.MethodPost {
-        http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-        return
-    }
     // path: /service/{name}/{action}
     parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-    if len(parts) < 3 {
-        http.Error(w, "invalid path", http.StatusBadRequest)
+    if len(parts) != 3 {
+        w.WriteHeader(http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]string{"error": "expected /service/{name}/{action}"})
         return
     }
     name, action := parts[1], parts[2]
+
+    if action == "status" {
+        status, err := agent.ServiceStatus(name)
+        if err != nil {
+            w.WriteHeader(http.StatusInternalServerError)
+            json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+            return
+        }
+        json.NewEncoder(w).Encode(map[string]string{"name": name, "status": status})
+        return
+    }
+
+    if r.Method != http.MethodPost {
+        w.WriteHeader(http.StatusMethodNotAllowed)
+        return
+    }
     if err := agent.ServiceAction(name, action); err != nil {
-        w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(http.StatusInternalServerError)
         json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
         return
     }
-    w.Header().Set("Content-Type", "application/json")
     json.NewEncoder(w).Encode(map[string]bool{"ok": true})
 }
 ```
 
-- [ ] **Step 3: Register routes in main.go**
-
-```go
-mux.HandleFunc("/service/", func(w http.ResponseWriter, r *http.Request) {
-    parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-    if len(parts) == 3 && parts[2] == "status" {
-        handler.ServiceStatus(w, r)
-    } else if len(parts) == 3 {
-        handler.ServiceAction(w, r)
-    } else {
-        http.NotFound(w, r)
-    }
-})
-```
-
-- [ ] **Step 4: Manual test** (requires a real service on the server)
+- [ ] **Step 3: Manual test**
 
 ```bash
 curl http://127.0.0.1:9191/service/ssh.service/status
 # expect: {"name":"ssh.service","status":"active"}
 ```
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): add /service/{name}/{action} endpoints"
+git commit -m "feat(agent): /service/{name}/{action} endpoint"
 ```
 
 ---
 
-## Task 4: .env file CRUD endpoints
+## Task 4: TCP port status endpoint
+
+**Files:**
+- Create: `monitoring-agent/agent/port.go`
+- Create: `monitoring-agent/handler/port.go`
+
+**Interfaces:**
+- Produces: `agent.PortOpen(port int) bool`
+- Produces: `GET /port?port=8080` → `{"port":8080,"open":true}`
+
+- [ ] **Step 1: Write agent/port.go**
+
+```go
+package agent
+
+import (
+    "fmt"
+    "net"
+    "time"
+)
+
+func PortOpen(port int) bool {
+    addr := fmt.Sprintf("127.0.0.1:%d", port)
+    conn, err := net.DialTimeout("tcp", addr, 500*time.Millisecond)
+    if err != nil {
+        return false
+    }
+    conn.Close()
+    return true
+}
+```
+
+- [ ] **Step 2: Write handler/port.go**
+
+```go
+package handler
+
+import (
+    "encoding/json"
+    "net/http"
+    "strconv"
+    "monitoring-agent/agent"
+)
+
+func Port(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Content-Type", "application/json")
+    portStr := r.URL.Query().Get("port")
+    port, err := strconv.Atoi(portStr)
+    if err != nil || port < 1 || port > 65535 {
+        w.WriteHeader(http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]string{"error": "invalid port"})
+        return
+    }
+    open := agent.PortOpen(port)
+    json.NewEncoder(w).Encode(map[string]interface{}{"port": port, "open": open})
+}
+```
+
+- [ ] **Step 3: Manual test**
+
+```bash
+curl "http://127.0.0.1:9191/port?port=22"
+# expect: {"port":22,"open":true}
+curl "http://127.0.0.1:9191/port?port=9999"
+# expect: {"port":9999,"open":false}
+```
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add monitoring-agent/
+git commit -m "feat(agent): /port TCP status check endpoint"
+```
+
+---
+
+## Task 5: .env file CRUD endpoint
 
 **Files:**
 - Create: `monitoring-agent/agent/env.go`
 - Create: `monitoring-agent/handler/env.go`
-- Modify: `monitoring-agent/main.go` — register routes
 
 **Interfaces:**
 - Produces: `agent.EnvRead(path string) (map[string]string, error)`
-- Produces: `agent.EnvWrite(path string, pairs map[string]string) error` — rewrites whole file
+- Produces: `agent.EnvWrite(path string, pairs map[string]string) error`
 - Produces: `GET /env?path=/home/deploy/app/.env` → `{"KEY":"value",...}`
-- Produces: `PUT /env` body `{"path":"/.../.env","key":"K","value":"V"}` → `{"ok":true}`
-- Produces: `POST /env` body `{"path":"/.../.env","key":"K","value":"V"}` → `{"ok":true}`
-- Produces: `DELETE /env` body `{"path":"/.../.env","key":"K"}` → `{"ok":true}`
+- Produces: `POST /env` body `{"path":"...","key":"K","value":"V"}` → `{"ok":true}` (add)
+- Produces: `PUT /env` body `{"path":"...","key":"K","value":"V"}` → `{"ok":true}` (update)
+- Produces: `DELETE /env` body `{"path":"...","key":"K"}` → `{"ok":true}`
 
 - [ ] **Step 1: Write agent/env.go**
 
@@ -433,7 +480,6 @@ func EnvRead(path string) (map[string]string, error) {
         }
         k := strings.TrimSpace(line[:idx])
         v := strings.TrimSpace(line[idx+1:])
-        // strip surrounding quotes
         if len(v) >= 2 && ((v[0] == '"' && v[len(v)-1] == '"') || (v[0] == '\'' && v[len(v)-1] == '\'')) {
             v = v[1 : len(v)-1]
         }
@@ -470,7 +516,7 @@ import (
     "monitoring-agent/agent"
 )
 
-type envRequest struct {
+type envReq struct {
     Path  string `json:"path"`
     Key   string `json:"key"`
     Value string `json:"value"`
@@ -490,14 +536,14 @@ func Env(w http.ResponseWriter, r *http.Request) {
         json.NewEncoder(w).Encode(pairs)
 
     case http.MethodPost, http.MethodPut:
-        var req envRequest
+        var req envReq
         if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
             w.WriteHeader(http.StatusBadRequest)
             json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
             return
         }
-        pairs, err := agent.EnvRead(req.Path)
-        if err != nil {
+        pairs, _ := agent.EnvRead(req.Path)
+        if pairs == nil {
             pairs = map[string]string{}
         }
         pairs[req.Key] = req.Value
@@ -509,7 +555,7 @@ func Env(w http.ResponseWriter, r *http.Request) {
         json.NewEncoder(w).Encode(map[string]bool{"ok": true})
 
     case http.MethodDelete:
-        var req envRequest
+        var req envReq
         if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
             w.WriteHeader(http.StatusBadRequest)
             json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
@@ -535,18 +581,10 @@ func Env(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- [ ] **Step 3: Register route in main.go**
-
-```go
-mux.HandleFunc("/env", handler.Env)
-```
-
-- [ ] **Step 4: Manual test**
+- [ ] **Step 3: Manual test**
 
 ```bash
-# create test file
-echo 'DB_HOST=localhost\nDB_PASS=secret' > /tmp/test.env
-
+printf 'DB_HOST=localhost\nDB_PASS=secret\n' > /tmp/test.env
 curl "http://127.0.0.1:9191/env?path=/tmp/test.env"
 # expect: {"DB_HOST":"localhost","DB_PASS":"secret"}
 
@@ -559,25 +597,27 @@ curl "http://127.0.0.1:9191/env?path=/tmp/test.env"
 # expect: {"DB_HOST":"localhost","DB_PASS":"newpass"}
 ```
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): add /env CRUD endpoints"
+git commit -m "feat(agent): /env CRUD endpoint"
 ```
 
 ---
 
-## Task 5: File operations endpoint
+## Task 6: File operations endpoint
 
 **Files:**
 - Create: `monitoring-agent/agent/files.go`
 - Create: `monitoring-agent/handler/files.go`
-- Modify: `monitoring-agent/main.go` — register routes
 
 **Interfaces:**
-- Produces: `GET /files?dir=/home/deploy/app` → `[{"name":"app","size":1024,"is_dir":false,"mod_time":"..."}]`
-- Produces: `POST /files?dir=/home/deploy/app` multipart upload → `{"ok":true,"name":"filename"}`
+- Produces: `agent.FileList(dir string) ([]FileInfo, error)` where `FileInfo{Name string, Size int64, IsDir bool, ModTime time.Time}`
+- Produces: `agent.FileSave(dir, name string, r io.Reader) error`
+- Produces: `agent.FileDelete(dir, name string) error`
+- Produces: `GET /files?dir=/home/deploy/app` → `[{"name":"main","size":1024,"is_dir":false,"mod_time":"..."}]`
+- Produces: `POST /files?dir=/home/deploy/app` multipart `file` field → `{"ok":true,"name":"filename"}`
 - Produces: `DELETE /files?dir=/home/deploy/app&name=filename` → `{"ok":true}`
 
 - [ ] **Step 1: Write agent/files.go**
@@ -651,7 +691,6 @@ func Files(w http.ResponseWriter, r *http.Request) {
         json.NewEncoder(w).Encode(map[string]string{"error": "dir required"})
         return
     }
-
     switch r.Method {
     case http.MethodGet:
         files, err := agent.FileList(dir)
@@ -663,7 +702,7 @@ func Files(w http.ResponseWriter, r *http.Request) {
         json.NewEncoder(w).Encode(files)
 
     case http.MethodPost:
-        r.ParseMultipartForm(32 << 20) // 32MB
+        r.ParseMultipartForm(32 << 20)
         file, header, err := r.FormFile("file")
         if err != nil {
             w.WriteHeader(http.StatusBadRequest)
@@ -693,40 +732,28 @@ func Files(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- [ ] **Step 3: Register route in main.go**
-
-```go
-mux.HandleFunc("/files", handler.Files)
-```
-
-- [ ] **Step 4: Manual test**
-
-```bash
-curl "http://127.0.0.1:9191/files?dir=/tmp"
-# expect: JSON array of files in /tmp
-```
-
-- [ ] **Step 5: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): add /files list/upload/delete endpoints"
+git commit -m "feat(agent): /files list/upload/delete endpoint"
 ```
 
 ---
 
-## Task 6: Project auto-detection endpoint
+## Task 7: Project+component auto-detection scan
 
 **Files:**
 - Create: `monitoring-agent/agent/scan.go`
-- Create: `monitoring-agent/handler/projects.go`
-- Modify: `monitoring-agent/main.go` — pass config to handler, register route
+- Create: `monitoring-agent/handler/scan.go`
 
 **Interfaces:**
-- Consumes: `config.Config.ScanDirs []string`
-- Produces: `agent.ScanProjects(dirs []string) ([]Project, error)`
-- Produces: `Project` struct: `Name string`, `Dir string`, `EnvPath string`, `HasEnv bool`
-- Produces: `GET /projects/scan` → `[{"name":"autopulse","dir":"/home/deploy/autopulse","env_path":"/home/deploy/autopulse/.env","has_env":true}]`
+- Produces: `agent.ScanProjects(dirs []string) ([]ScannedProject, error)`
+- Produces: `ScannedProject{Name string, Dir string, Components []ScannedComponent}`
+- Produces: `ScannedComponent{Label string, Dir string, EnvPath string}`
+- Produces: `GET /scan` → `[{"name":"autopulse","dir":"/home/deploy/autopulse","components":[{"label":"backend","dir":"/home/deploy/autopulse/backend","env_path":"/home/deploy/autopulse/backend/.env"},{"label":"frontend","dir":"/home/deploy/autopulse/frontend","env_path":"/home/deploy/autopulse/frontend/.env"}]}]`
+
+Algorithm: for each scan root, iterate top-level dirs → that's a project. For each project dir, iterate subdirs → if subdir contains `.env`, it's a component. Also if the project dir itself contains `.env`, add a component with label `"root"`.
 
 - [ ] **Step 1: Write agent/scan.go**
 
@@ -738,34 +765,64 @@ import (
     "path/filepath"
 )
 
-type Project struct {
-    Name    string `json:"name"`
+type ScannedComponent struct {
+    Label   string `json:"label"`
     Dir     string `json:"dir"`
     EnvPath string `json:"env_path"`
-    HasEnv  bool   `json:"has_env"`
 }
 
-func ScanProjects(dirs []string) ([]Project, error) {
-    var projects []Project
-    for _, root := range dirs {
+type ScannedProject struct {
+    Name       string             `json:"name"`
+    Dir        string             `json:"dir"`
+    Components []ScannedComponent `json:"components"`
+}
+
+func ScanProjects(roots []string) ([]ScannedProject, error) {
+    var projects []ScannedProject
+    for _, root := range roots {
         entries, err := os.ReadDir(root)
         if err != nil {
-            continue // skip unreadable dirs
+            continue
         }
         for _, e := range entries {
             if !e.IsDir() {
                 continue
             }
-            dir := filepath.Join(root, e.Name())
-            envPath := filepath.Join(dir, ".env")
-            _, err := os.Stat(envPath)
-            hasEnv := err == nil
-            if hasEnv {
-                projects = append(projects, Project{
-                    Name:    e.Name(),
-                    Dir:     dir,
-                    EnvPath: envPath,
-                    HasEnv:  true,
+            projectDir := filepath.Join(root, e.Name())
+            var components []ScannedComponent
+
+            // project root itself has .env → label "root"
+            rootEnv := filepath.Join(projectDir, ".env")
+            if _, err := os.Stat(rootEnv); err == nil {
+                components = append(components, ScannedComponent{
+                    Label:   "root",
+                    Dir:     projectDir,
+                    EnvPath: rootEnv,
+                })
+            }
+
+            // subdirs with .env → each is a component
+            subs, _ := os.ReadDir(projectDir)
+            for _, sub := range subs {
+                if !sub.IsDir() {
+                    continue
+                }
+                subDir := filepath.Join(projectDir, sub.Name())
+                envPath := filepath.Join(subDir, ".env")
+                if _, err := os.Stat(envPath); err == nil {
+                    components = append(components, ScannedComponent{
+                        Label:   sub.Name(),
+                        Dir:     subDir,
+                        EnvPath: envPath,
+                    })
+                }
+            }
+
+            if len(components) > 0 {
+                projects = append(projects, ScannedProject{
+                    Name:       e.Name(),
+                    Dir:        projectDir,
+                    Components: components,
                 })
             }
         }
@@ -774,7 +831,7 @@ func ScanProjects(dirs []string) ([]Project, error) {
 }
 ```
 
-- [ ] **Step 2: Write handler/projects.go**
+- [ ] **Step 2: Write handler/scan.go**
 
 ```go
 package handler
@@ -785,7 +842,7 @@ import (
     "monitoring-agent/agent"
 )
 
-func ProjectsScan(scanDirs []string) http.HandlerFunc {
+func Scan(scanDirs []string) http.HandlerFunc {
     return func(w http.ResponseWriter, r *http.Request) {
         w.Header().Set("Content-Type", "application/json")
         projects, err := agent.ScanProjects(scanDirs)
@@ -799,29 +856,23 @@ func ProjectsScan(scanDirs []string) http.HandlerFunc {
 }
 ```
 
-- [ ] **Step 3: Register route in main.go**
-
-```go
-mux.HandleFunc("/projects/scan", handler.ProjectsScan(cfg.ScanDirs))
-```
-
-- [ ] **Step 4: Manual test**
+- [ ] **Step 3: Manual test**
 
 ```bash
-curl http://127.0.0.1:9191/projects/scan
-# expect: JSON array of detected projects
+curl http://127.0.0.1:9191/scan
+# expect: array of projects with nested components
 ```
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): add /projects/scan auto-detection endpoint"
+git commit -m "feat(agent): /scan project+component auto-detection"
 ```
 
 ---
 
-## Task 7: systemd unit file & deployment
+## Task 8: systemd unit & deployment
 
 **Files:**
 - Create: `monitoring-agent/monitoring-agent.service`
@@ -852,32 +903,33 @@ set -e
 go build -o monitoring-agent .
 sudo cp monitoring-agent /usr/local/bin/monitoring-agent
 sudo mkdir -p /etc/monitoring-agent
-sudo cp config.yaml.example /etc/monitoring-agent/config.yaml
+if [ ! -f /etc/monitoring-agent/config.yaml ]; then
+  sudo cp config.yaml.example /etc/monitoring-agent/config.yaml
+fi
 sudo cp monitoring-agent.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable monitoring-agent
 sudo systemctl restart monitoring-agent
-echo "Done. Status:"
+echo "Done:"
 sudo systemctl status monitoring-agent --no-pager
 ```
 
 - [ ] **Step 3: Deploy to server**
 
 ```bash
-# on local machine — copy source to server
 scp -r monitoring-agent/ user@157.180.73.79:/tmp/monitoring-agent-src
-
-# on server
+# on server:
 cd /tmp/monitoring-agent-src
 chmod +x deploy.sh
 ./deploy.sh
 ```
 
-- [ ] **Step 4: Verify all endpoints from backend server**
+- [ ] **Step 4: Verify all endpoints**
 
 ```bash
 curl http://127.0.0.1:9191/metrics
-curl http://127.0.0.1:9191/projects/scan
+curl http://127.0.0.1:9191/scan
+curl "http://127.0.0.1:9191/port?port=22"
 curl http://127.0.0.1:9191/service/ssh.service/status
 ```
 
@@ -885,5 +937,5 @@ curl http://127.0.0.1:9191/service/ssh.service/status
 
 ```bash
 git add monitoring-agent/
-git commit -m "feat(agent): add systemd unit and deploy script"
+git commit -m "feat(agent): systemd unit and deploy script"
 ```

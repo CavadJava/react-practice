@@ -1,6 +1,6 @@
 # Monitoring Platform Design
 
-**Date:** 2026-10-29  
+**Date:** 2026-10-29 (updated 2026-10-29)
 **Domain:** monitoring.myteslahubs.com  
 **Author:** cavadjava
 
@@ -8,7 +8,9 @@
 
 ## Overview
 
-Admin-only web panel that runs at `monitoring.myteslahubs.com`. Provides a single place to view all projects deployed on the `157.180.73.79` server, manage their systemd services (start/stop/restart), read and edit `.env` files (key-value CRUD), upload files, and view live system metrics (CPU, RAM, disk).
+Admin-only web panel that runs at `monitoring.myteslahubs.com`. Provides a single place to view all projects deployed on the `157.180.73.79` server. Each project (e.g. `autopulse`) can have multiple **components** (backend, frontend, mobile-api, etc.) — each with its own systemd service, port, `.env` file, and deploy directory.
+
+Per component: start/stop/restart, port status (open/closed), `.env` CRUD, file management. System-wide metrics (CPU, RAM, disk) shown on the dashboard.
 
 Designed for one server today; architecture supports adding more servers later by deploying an agent on each.
 
@@ -48,6 +50,7 @@ Responsibilities:
 - Expose a local HTTP API (localhost only) for the backend to call
 - Collect system metrics: CPU%, RAM used/total, disk used/total
 - Execute systemd commands: `systemctl start/stop/restart/status <service>`
+- Check port status: whether a given TCP port is listening (`ss -tlnp` or `/proc/net/tcp`)
 - Read and write `.env` files: parse key=value, return as JSON, write back on update
 - File operations: list directory, upload file, delete file
 - Project auto-detection: scan configured root paths (e.g. `/home/deploy/`) for subdirectories containing `.env` or a known marker file
@@ -58,7 +61,7 @@ Runs behind Caddy, exposes REST API at `/api/`.
 
 Responsibilities:
 - JWT auth via Platform Identity Service (port 8097) — admin role required
-- Persist project registry in Postgres: project name, service name, env file path, deploy dir, hidden flag
+- Persist project registry and component registry in Postgres (`monitoring` schema)
 - Merge auto-detected projects with manual registry entries
 - Proxy requests to the agent
 - Log all destructive operations (restart, env write, file upload) to an audit table
@@ -66,24 +69,31 @@ Responsibilities:
 Endpoints (summary):
 ```
 POST   /api/auth/login
-GET    /api/projects               list all projects
-POST   /api/projects               manually add project
-PUT    /api/projects/:id           update project metadata
-DELETE /api/projects/:id           remove from registry
 
-GET    /api/projects/:id/service   get service status
-POST   /api/projects/:id/service/start
-POST   /api/projects/:id/service/stop
-POST   /api/projects/:id/service/restart
+GET    /api/projects                           list all projects
+POST   /api/projects                           manually add project
+PUT    /api/projects/:id                       update project metadata
+DELETE /api/projects/:id                       remove project from registry
 
-GET    /api/projects/:id/env       list all key-value pairs
-PUT    /api/projects/:id/env       update one key
-POST   /api/projects/:id/env       add new key
-DELETE /api/projects/:id/env/:key  delete a key
+GET    /api/projects/:id/components            list components of a project
+POST   /api/projects/:id/components            add component to project
+PUT    /api/projects/:id/components/:cid       update component
+DELETE /api/projects/:id/components/:cid       remove component
 
-GET    /api/projects/:id/files     list files in deploy dir
-POST   /api/projects/:id/files     upload file
-DELETE /api/projects/:id/files/:name
+GET    /api/projects/:id/components/:cid/service/status
+POST   /api/projects/:id/components/:cid/service/start
+POST   /api/projects/:id/components/:cid/service/stop
+POST   /api/projects/:id/components/:cid/service/restart
+GET    /api/projects/:id/components/:cid/port  check if port is listening
+
+GET    /api/projects/:id/components/:cid/env       list all key-value pairs
+PUT    /api/projects/:id/components/:cid/env       update one key
+POST   /api/projects/:id/components/:cid/env       add new key
+DELETE /api/projects/:id/components/:cid/env       delete a key (key in body)
+
+GET    /api/projects/:id/components/:cid/files     list files
+POST   /api/projects/:id/components/:cid/files     upload file
+DELETE /api/projects/:id/components/:cid/files     delete file (name in query)
 
 GET    /api/metrics                system-wide CPU/RAM/disk (polled every 10s)
 ```
@@ -94,20 +104,33 @@ Single-page admin panel served at `monitoring.myteslahubs.com`.
 
 Pages:
 - **Dashboard** — system metrics (CPU/RAM/disk gauges, updated in real-time via polling)
-- **Projects list** — all projects with service status badge (running/stopped/unknown)
-- **Project detail** — tabs: Service, Environment, Files
-  - *Service tab*: status, start/stop/restart buttons, last action log
+- **Projects list** — all projects; each row shows component count and aggregate status
+- **Project detail** — component cards listed vertically; each card is expandable with tabs:
+  - *Service tab*: systemd status badge, port status (open/closed), start/stop/restart buttons
   - *Environment tab*: key-value table, inline edit, add row, delete row
   - *Files tab*: file list, upload button, delete
-- **Add project** — manual form (name, service name, env path, deploy dir)
+- **Add project** — manual form (project name)
+- **Add/Edit component** — form: label (backend/frontend/etc.), service name, port, env path, deploy dir
 
 Auth: login page → JWT stored in memory (not localStorage), refresh on tab reload.
 
 ---
 
+## Project & Component Model
+
+A **project** is a logical grouping (e.g. `autopulse`). A project has one or more **components**:
+
+| Component label | Service | Port | .env | Deploy dir |
+|---|---|---|---|---|
+| backend | autopulse-backend.service | 8080 | /home/deploy/autopulse/backend/.env | /home/deploy/autopulse/backend |
+| frontend | autopulse-frontend.service | 3000 | /home/deploy/autopulse/frontend/.env | /home/deploy/autopulse/frontend |
+| mobile-api | — | — | /home/deploy/autopulse/mobile/.env | — |
+
+All fields are optional — a component may have a service but no port (static files), or an env file but no service (mobile build config).
+
 ## Project Auto-Detection
 
-Agent scans configured root directories (e.g. `/home/deploy/`, `/var/www/`) on startup and on-demand. A subdirectory is considered a project candidate if it contains a `.env` file or a `*.service` symlink. Detected projects are returned to the backend; backend merges with the Postgres registry (manual entries take precedence on conflicts). Admin can hide auto-detected entries.
+Agent scans configured root directories (e.g. `/home/deploy/`, `/var/www/`) on startup and on-demand. A subdirectory is considered a project candidate if it contains a `.env` file. Each `.env`-containing subdirectory of a project dir is surfaced as a candidate component. Detected projects and components are returned to the backend; the Postgres registry takes precedence on conflicts. Admin can hide auto-detected entries.
 
 ---
 
@@ -116,24 +139,37 @@ Agent scans configured root directories (e.g. `/home/deploy/`, `/var/www/`) on s
 ```sql
 -- projects registry
 CREATE TABLE monitoring.projects (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name        TEXT NOT NULL,
-  service     TEXT,           -- systemd unit name, e.g. "autopulse.service"
-  env_path    TEXT,           -- absolute path to .env file
-  deploy_dir  TEXT,           -- absolute path to deploy dir for file ops
-  hidden      BOOLEAN DEFAULT FALSE,
-  source      TEXT DEFAULT 'manual', -- 'manual' | 'auto'
-  created_at  TIMESTAMPTZ DEFAULT now(),
-  updated_at  TIMESTAMPTZ DEFAULT now()
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name       TEXT NOT NULL,
+  hidden     BOOLEAN NOT NULL DEFAULT FALSE,
+  source     TEXT NOT NULL DEFAULT 'manual',  -- 'manual' | 'auto'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- audit log
+-- components: each project has 1..N components
+CREATE TABLE monitoring.components (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL REFERENCES monitoring.projects(id) ON DELETE CASCADE,
+  label      TEXT NOT NULL,   -- e.g. 'backend', 'frontend', 'mobile-api'
+  service    TEXT,            -- systemd unit name, e.g. 'autopulse-backend.service'
+  port       INT,             -- TCP port to check, nullable
+  env_path   TEXT,            -- absolute path to .env file, nullable
+  deploy_dir TEXT,            -- absolute path for file ops, nullable
+  hidden     BOOLEAN NOT NULL DEFAULT FALSE,
+  source     TEXT NOT NULL DEFAULT 'manual',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- audit log (component-level)
 CREATE TABLE monitoring.audit_log (
-  id         BIGSERIAL PRIMARY KEY,
-  project_id UUID REFERENCES monitoring.projects(id),
-  action     TEXT NOT NULL,  -- 'restart', 'env_update', 'file_upload', etc.
-  detail     JSONB,
-  performed_at TIMESTAMPTZ DEFAULT now()
+  id           BIGSERIAL PRIMARY KEY,
+  project_id   UUID REFERENCES monitoring.projects(id) ON DELETE SET NULL,
+  component_id UUID REFERENCES monitoring.components(id) ON DELETE SET NULL,
+  action       TEXT NOT NULL,  -- 'restart', 'env_update', 'file_upload', 'file_delete', etc.
+  detail       JSONB,
+  performed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```
 
