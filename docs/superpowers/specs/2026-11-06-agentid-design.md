@@ -297,7 +297,156 @@ agentid/
 
 ---
 
-## 9. Gələcək Genişlənmə (Out of Scope — MVP)
+## 9. Kod Keyfiyyəti Standartları
+
+### 9.1 Ümumi Prinsiplər
+
+- **Oxunaqlılıq birinci:** Kod özünü izah etməlidir — dəyişən, funksiya və class adları nə etdiklərini açıq göstərməlidir
+- **Şərh yalnız "niyə" üçün:** Şərh yalnız gizli məhdudiyyət, qeyri-aşkar invariant və ya spesifik bug workaround üçün yazılır — "nə edir" izahı yaxşı adlandırma ilə artıqdır
+- **Kiçik, məqsədli funksiyalar:** Hər funksiya bir iş görür, bir səviyyədə abstraksiya edir
+
+### 9.2 Backend (Python/FastAPI)
+
+**Naming:**
+```python
+# Pis
+def get(id):
+    pass
+
+def proc_agt(d):
+    pass
+
+# Yaxşı
+def get_agent_by_id(agent_id: str) -> Agent:
+    pass
+
+def suspend_agent(agent_id: str, reason: str) -> Agent:
+    pass
+```
+
+**Schema (Pydantic):**
+```python
+# Hər endpoint üçün ayrı request/response schema
+class AgentCreateRequest(BaseModel):
+    name: str
+    description: str | None
+    type: AgentType          # Enum istifadə et, raw string yox
+    organization: str | None
+    owner: str | None
+    environment: Environment  # Enum
+
+class AgentResponse(BaseModel):
+    id: str
+    name: str
+    status: AgentStatus
+    # ... tam sahələr
+
+class LifecycleTransitionRequest(BaseModel):
+    action: LifecycleAction   # Enum: verify | activate | suspend | revoke | archive
+    reason: str | None
+```
+
+**Service layer:**
+```python
+# Router yalnız HTTP — iş məntiqi service-də
+# router.py
+@router.post("/agents", response_model=AgentResponse)
+def create_agent(request: AgentCreateRequest, db: Session = Depends(get_db)):
+    return agent_service.create(db, request)
+
+# service.py
+def create(db: Session, request: AgentCreateRequest) -> Agent:
+    agent_id = generate_agent_id()   # agt_ + nanoid
+    agent = Agent(id=agent_id, **request.model_dump())
+    db.add(agent)
+    db.commit()
+    return agent
+```
+
+**Enum-lar:**
+```python
+class AgentStatus(str, Enum):
+    CREATED   = "created"
+    VERIFIED  = "verified"
+    ACTIVE    = "active"
+    SUSPENDED = "suspended"
+    REVOKED   = "revoked"
+    ARCHIVED  = "archived"
+
+class AgentType(str, Enum):
+    AI_AGENT        = "ai_agent"
+    SERVICE_ACCOUNT = "service_account"
+    API_CLIENT      = "api_client"
+    BOT             = "bot"
+```
+
+**Lifecycle keçid qaydaları — ayrı map:**
+```python
+ALLOWED_TRANSITIONS: dict[AgentStatus, list[AgentStatus]] = {
+    AgentStatus.CREATED:   [AgentStatus.VERIFIED],
+    AgentStatus.VERIFIED:  [AgentStatus.ACTIVE],
+    AgentStatus.ACTIVE:    [AgentStatus.SUSPENDED, AgentStatus.REVOKED],
+    AgentStatus.SUSPENDED: [AgentStatus.ACTIVE, AgentStatus.REVOKED],
+    AgentStatus.REVOKED:   [AgentStatus.ARCHIVED],
+}
+```
+
+### 9.3 Frontend (React/TypeScript)
+
+**Type-lar:**
+```typescript
+// types/agent.ts — bütün domain type-ları bir yerdə
+export type AgentStatus = "created" | "verified" | "active" | "suspended" | "revoked" | "archived"
+export type AgentType = "ai_agent" | "service_account" | "api_client" | "bot"
+
+export interface Agent {
+  id: string
+  name: string
+  status: AgentStatus
+  type: AgentType
+  organization?: string
+  owner?: string
+  environment?: string
+  createdAt: string
+  expiresAt?: string
+  lastAuthAt?: string
+}
+```
+
+**API layer — ayrı modul:**
+```typescript
+// api/agents.ts — fetch məntiqi component-dən kənarda
+export async function fetchAgents(filters?: AgentFilters): Promise<Agent[]> { ... }
+export async function createAgent(data: CreateAgentInput): Promise<Agent> { ... }
+export async function transitionLifecycle(agentId: string, action: LifecycleAction): Promise<Agent> { ... }
+```
+
+**Component adlandırması:**
+```
+AgentList         — siyahı cədvəli
+AgentCard         — tək agent kartı (dashboard üçün)
+AgentForm         — yarat/redaktə formu
+AgentStatusBadge  — rəngli status göstəricisi
+LifecycleButton   — status keçid düyməsi
+TokenModal        — token göstərmə modalı
+StatCard          — dashboard stat kartı
+```
+
+**Hər component bir məsuliyyət:**
+```typescript
+// Pis — komponent həm data çəkir, həm render edir, həm də business logic saxlayır
+function AgentPage() { /* 300 sətir */ }
+
+// Yaxşı — ayrılmış
+function AgentDetailPage() {
+  const agent = useAgent(agentId)        // data hook
+  return <AgentDetail agent={agent} />   // render component
+}
+```
+
+---
+
+## 10. Gələcək Genişlənmə (Out of Scope — MVP)
 
 - OAuth 2.0 Client Credentials flow (real auth)
 - SPIFFE/SPIRE workload identity
