@@ -454,3 +454,144 @@ function AgentDetailPage() {
 - Enterprise IAM inteqrasiyası (Okta, Azure AD)
 - Python SDK
 - Cross-organization identity federation
+
+---
+
+## 11. Local Run Skriptləri
+
+### 11.1 Layihə Strukturu
+
+```
+agentid/
+├── backend/
+├── frontend/
+├── docker-compose.yml
+├── dev.sh          ← bütün servisləri başlat
+└── stop.sh         ← bütün servisləri dayandır
+```
+
+### 11.2 docker-compose.yml
+
+```yaml
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: agentid
+      POSTGRES_USER: agentid
+      POSTGRES_PASSWORD: agentid_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentid"]
+      interval: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://agentid:agentid_dev@postgres:5432/agentid
+      JWT_SECRET: dev_secret_key_change_in_prod
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app   # hot reload üçün
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_URL: http://localhost:8000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/src:/app/src   # hot reload üçün
+
+volumes:
+  postgres_data:
+```
+
+### 11.3 dev.sh — Hamısını Başlat
+
+```bash
+#!/bin/bash
+set -e
+
+echo "AgentID — development mühiti başladılır..."
+
+# Docker yoxla
+if ! command -v docker &> /dev/null; then
+  echo "Xəta: Docker quraşdırılmayıb"
+  exit 1
+fi
+
+# Servisləri başlat
+docker compose up --build -d
+
+# PostgreSQL hazır olana qədər gözlə
+echo "PostgreSQL gözlənilir..."
+docker compose exec postgres pg_isready -U agentid --timeout=30
+
+# Migrasiyanı işlət
+echo "Alembic migrasiyanı işlədir..."
+docker compose exec backend alembic upgrade head
+
+echo ""
+echo "Hazırdır!"
+echo "  Backend API:  http://localhost:8000"
+echo "  API Docs:     http://localhost:8000/docs"
+echo "  Frontend:     http://localhost:3000"
+echo ""
+echo "Logları görmək üçün:  docker compose logs -f"
+echo "Dayandırmaq üçün:     ./stop.sh"
+```
+
+### 11.4 stop.sh — Dayandır
+
+```bash
+#!/bin/bash
+echo "AgentID servisləri dayandırılır..."
+docker compose down
+echo "Dayandırıldı."
+```
+
+### 11.5 Docker olmadan (Development)
+
+Backend üçün:
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+# .env faylı
+DATABASE_URL=postgresql://agentid:agentid_dev@localhost:5432/agentid
+JWT_SECRET=dev_secret_key
+
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Frontend üçün:
+```bash
+cd frontend
+npm install
+# .env faylı: VITE_API_URL=http://localhost:8000
+npm run dev
+```
+
+### 11.6 URL-lər
+
+| Servis | URL |
+|--------|-----|
+| Frontend | http://localhost:3000 |
+| Backend API | http://localhost:8000 |
+| Swagger UI | http://localhost:8000/docs |
+| ReDoc | http://localhost:8000/redoc |
