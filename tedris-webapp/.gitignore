@@ -1,0 +1,5 @@
+node_modules
+dist
+public/content
+public/search-index.json
+src/data/tree.json
