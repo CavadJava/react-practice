@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { routeUrl } from '../data/content.js';
 
-function ancestors(path) {
-  const parts = path.split('/');
-  return parts.map((_, i) => parts.slice(0, i + 1).join('/'));
+function ancestorsIn(node, target, acc = []) {
+  if (node.path === target) return acc;
+  if (node.type !== 'folder') return null;
+  for (const child of node.children) {
+    const found = ancestorsIn(child, target, child.type === 'folder' ? [...acc, child.path] : acc);
+    if (found) return found;
+  }
+  return null;
 }
 
 function FolderRow({ node, activePath, openSet, toggle, depth }) {
@@ -55,15 +60,15 @@ function Tree({ nodes, activePath, openSet, toggle, depth }) {
 }
 
 export default function Sidebar({ section, activePath, open }) {
-  const [openSet, setOpenSet] = useState(() => new Set(ancestors(activePath)));
+  const [openSet, setOpenSet] = useState(() => new Set(ancestorsIn(section, activePath) || []));
 
   useEffect(() => {
     setOpenSet((prev) => {
       const next = new Set(prev);
-      ancestors(activePath).forEach((p) => next.add(p));
+      (ancestorsIn(section, activePath) || []).forEach((p) => next.add(p));
       return next;
     });
-  }, [activePath]);
+  }, [section, activePath]);
 
   const toggle = (p) =>
     setOpenSet((prev) => {

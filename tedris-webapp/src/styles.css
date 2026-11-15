@@ -14,6 +14,19 @@
   color-scheme: light;
 }
 
+:root[data-theme='warm'] {
+  --bg: #f6efe0;
+  --bg-soft: #efe5d0;
+  --bg-active: #e8dcc0;
+  --text: #3b2f22;
+  --text-2: #7a6a55;
+  --border: #d9cba8;
+  --accent: #8a5a2b;
+  --accent-soft: #e8dcc0;
+  --code-bg: #ece2cc;
+  color-scheme: light;
+}
+
 :root[data-theme='dark'] {
   --bg: #1b1b1f;
   --bg-soft: #232328;

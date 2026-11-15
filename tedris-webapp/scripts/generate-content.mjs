@@ -9,6 +9,30 @@ const OUT_TREE = path.join(ROOT, 'src', 'data', 'tree.json');
 const OUT_SEARCH = path.join(ROOT, 'public', 'search-index.json');
 const SKIP_DIRS = new Set(['node_modules', 'ShopLoginApp']);
 const INDEX_NAMES = ['README.md', 'readme.md'];
+const GROUPS = {
+  'java-algorithms': [
+    { title: 'Kurs', match: (n) => /^0\d/.test(n) || n === 'problem-hell-metodu.md' },
+    { title: 'Müsahibə', names: ['intervyu', 'leetcode-sualları', 'ogrenme-suallari'] },
+    { title: 'Məşq', names: ['asan-calismalar', 'praktika-kolleksiyalar', 'murekkeb-meseleler', 'real-layiheler', 'tekrar.md'] },
+    { title: 'Materiallar', names: ['meqaleler', 'QALAN-ISLER.md'] },
+  ],
+};
+
+function groupChildren(section) {
+  const plan = GROUPS[section.name];
+  if (!plan) return section;
+  const used = new Set();
+  const children = plan.map((g) => {
+    const items = section.children.filter((c) => {
+      const hit = g.match ? g.match(c.name) : g.names.includes(c.name);
+      if (hit) used.add(c);
+      return hit;
+    });
+    return { type: 'folder', name: g.title, path: `${section.name}/__${g.title}`, title: g.title, index: null, count: items.reduce((n, c) => n + (c.count ?? 1), 0), children: items };
+  });
+  const rest = section.children.filter((c) => !used.has(c));
+  return { ...section, children: [...children, ...rest] };
+}
 
 const searchIndex = [];
 
@@ -126,7 +150,7 @@ async function main() {
     if (node) sections.push(node);
   }
 
-  await fs.writeFile(OUT_TREE, JSON.stringify(sections));
+  await fs.writeFile(OUT_TREE, JSON.stringify(sections.map(groupChildren)));
   await fs.writeFile(OUT_SEARCH, JSON.stringify(searchIndex));
   console.log(`${sections.length} sections, ${searchIndex.length} files`);
 }

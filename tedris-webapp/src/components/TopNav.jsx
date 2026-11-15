@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { navGroups, groupOfSection, routeUrl } from '../data/content.js';
-import { toggleTheme } from '../theme.js';
+import { toggleTheme, currentTheme, THEME_LABELS } from '../theme.js';
+
+const THEME_ICONS = { light: '☀', warm: '🌅', dark: '☾' };
 import SearchBox from './SearchBox.jsx';
 
 export default function TopNav() {
   const location = useLocation();
   const [openGroup, setOpenGroup] = useState(null);
+  const [themeLabel, setThemeLabel] = useState(() => THEME_LABELS[currentTheme()]);
   const section = decodeURIComponent(location.pathname.split('/')[1] || '');
   const activeGroup = groupOfSection(section);
 
@@ -61,8 +64,17 @@ export default function TopNav() {
       </nav>
 
       <div className="nav-right">
-        <button type="button" className="theme-btn" onClick={toggleTheme} aria-label="Tema dəyiş">
-          ◐
+        <button
+          type="button"
+          className="theme-btn"
+          onClick={() => {
+            toggleTheme();
+            setThemeLabel(THEME_LABELS[currentTheme()]);
+          }}
+          aria-label="Tema dəyiş"
+          title={`Tema: ${themeLabel}`}
+        >
+          {THEME_ICONS[currentTheme()] || '◐'}
         </button>
         <SearchBox />
       </div>

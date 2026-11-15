@@ -1,4 +1,6 @@
 const KEY = 'tedris-theme';
+export const THEMES = ['light', 'warm', 'dark'];
+export const THEME_LABELS = { light: 'Gündüz', warm: 'Səhər', dark: 'Gecə' };
 
 function read() {
   try {
@@ -12,18 +14,31 @@ export function currentTheme() {
   return document.documentElement.dataset.theme;
 }
 
-export function initTheme() {
-  const saved = read();
-  const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-}
-
-export function toggleTheme() {
-  const next = currentTheme() === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
+function apply(theme) {
+  document.documentElement.dataset.theme = theme;
   try {
-    localStorage.setItem(KEY, next);
+    localStorage.setItem(KEY, theme);
   } catch {
     /* storage unavailable */
   }
+}
+
+export function initTheme() {
+  const saved = read();
+  if (THEMES.includes(saved)) {
+    document.documentElement.dataset.theme = saved;
+    return;
+  }
+  const hour = new Date().getHours();
+  const night = hour >= 20 || hour < 7;
+  document.documentElement.dataset.theme = night ? 'dark' : 'light';
+}
+
+export function nextTheme() {
+  const i = THEMES.indexOf(currentTheme());
+  return THEMES[(i + 1) % THEMES.length];
+}
+
+export function toggleTheme() {
+  apply(nextTheme());
 }
