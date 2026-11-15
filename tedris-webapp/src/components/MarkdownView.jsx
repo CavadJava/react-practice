@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import { contentUrl, routeUrl } from '../data/content.js';
+import Mermaid from './Mermaid.jsx';
 
 function slugify(text) {
   return text
@@ -62,6 +64,7 @@ export default function MarkdownView({ filePath, onHeadings }) {
     <article className="markdown" ref={ref}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeRaw]}
         components={{
           a({ node, href, children, ...rest }) {
             const to = resolveDocLink(href, filePath);
@@ -72,6 +75,14 @@ export default function MarkdownView({ filePath, onHeadings }) {
                 {children}
               </a>
             );
+          },
+          pre({ node, children, ...rest }) {
+            const code = node?.children?.[0];
+            const lang = code?.properties?.className?.[0];
+            if (lang === 'language-mermaid') {
+              return <Mermaid chart={String(code.children?.[0]?.value ?? '').trim()} />;
+            }
+            return <pre {...rest}>{children}</pre>;
           },
           h1({ node, children, ...rest }) {
             return (

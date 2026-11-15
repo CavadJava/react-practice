@@ -2,7 +2,7 @@ const GROUPS = [
   { label: 'Backend', sections: ['frontend-dev-course', 'design-pattern_springboot', 'kafka', 'go'] },
   { label: 'SQL', sections: ['oracle-sql-course'] },
   { label: 'İnfrastruktur', sections: ['devops', 'kubernetes', 'linux'] },
-  { label: 'Arxitektura', sections: ['arxitektura', 'algorithms'] },
+  { label: 'Arxitektura', sections: ['arxitektura', 'algorithms', 'java-algorithms'] },
   { label: 'İnterview', sections: ['interview-hazirliq'] },
   { label: 'Dillər', match: (s) => /^(english|ingilis|rus-)/.test(s) },
   { label: 'Docs', sections: ['docs'] },

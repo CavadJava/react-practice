@@ -179,6 +179,12 @@ kbd {
 .markdown th, .markdown td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
 .markdown th { background: var(--bg-soft); }
 .markdown img { max-width: 100%; }
+.markdown .mermaid { display: flex; justify-content: center; overflow-x: auto; margin: 20px 0; }
+.markdown details {
+  margin: 12px 0; padding: 8px 16px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft);
+}
+.markdown summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .folder-list li { margin: 6px 0; }
 
 /* Right TOC */
