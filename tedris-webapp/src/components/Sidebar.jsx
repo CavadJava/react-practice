@@ -36,7 +36,7 @@ function Tree({ nodes, activePath, openSet, toggle, depth }) {
   return (
     <ul className="side-tree">
       {nodes.map((n) =>
-        n.type === 'folder' ? (
+        n.type === 'folder' && n.children.length ? (
           <FolderRow key={n.path} node={n} activePath={activePath} openSet={openSet} toggle={toggle} depth={depth} />
         ) : (
           <li key={n.path}>

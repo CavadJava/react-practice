@@ -1,5 +1,6 @@
 const GROUPS = [
   { label: 'Backend', sections: ['frontend-dev-course', 'design-pattern_springboot', 'kafka', 'go'] },
+  { label: 'SQL', sections: ['oracle-sql-course'] },
   { label: 'İnfrastruktur', sections: ['devops', 'kubernetes', 'linux'] },
   { label: 'Arxitektura', sections: ['arxitektura', 'algorithms'] },
   { label: 'İnterview', sections: ['interview-hazirliq'] },

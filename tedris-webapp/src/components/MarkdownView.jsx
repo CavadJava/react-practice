@@ -29,7 +29,9 @@ export default function MarkdownView({ filePath, onHeadings }) {
     let cancelled = false;
     fetch(contentUrl(filePath))
       .then((r) => {
-        if (!r.ok) throw new Error(r.status);
+        if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) {
+          throw new Error(r.status);
+        }
         return r.text();
       })
       .then((text) => !cancelled && setState({ status: 'ok', text }))

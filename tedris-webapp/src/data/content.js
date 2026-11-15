@@ -16,10 +16,18 @@ export function groupOfSection(sectionName) {
   return navGroups.find((g) => g.items.some((s) => s.name === sectionName));
 }
 
+// Vite's static server rejects %2B/%2C, so keep + and , literal and encode only unsafe chars.
+function encodePath(path) {
+  return path
+    .split('/')
+    .map((seg) => encodeURI(seg).replace(/#/g, '%23').replace(/\?/g, '%3F'))
+    .join('/');
+}
+
 export function contentUrl(filePath) {
-  return `/content/${filePath.split('/').map(encodeURIComponent).join('/')}.md`;
+  return `/content/${encodePath(filePath)}.md`;
 }
 
 export function routeUrl(path) {
-  return `/${path.split('/').map(encodeURIComponent).join('/')}`;
+  return `/${encodePath(path)}`;
 }
