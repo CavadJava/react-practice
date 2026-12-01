@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Bank və PAŞA Həyat məlumatlarını gündə 1 dəfə (09:00) yeniləyən macOS job-u (scripts/run-daily.sh).
+  Quraşdırmaq:
+    cp scripts/az.autoimport.fetch-banks.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/az.autoimport.fetch-banks.plist
+  Dərhal sınamaq:   launchctl start az.autoimport.fetch-banks
+  Silmək:           launchctl unload ~/Library/LaunchAgents/az.autoimport.fetch-banks.plist
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>az.autoimport.fetch-banks</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>/Volumes/EVO/DEVELOPMENT/workspace/me-github/react-practice/invoice-transport-site/scripts/run-daily.sh</string>
+  </array>
+
+  <!-- Hər gün saat 09:00. Mac yatıbsa, oyananda işləyir. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>9</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+
+  <!-- Log ev qovluğunda: macOS fon tapşırıqlarının xarici diskə yazmasını məhdudlaşdırır -->
+  <key>StandardOutPath</key>
+  <string>/Users/frontend/Library/Logs/az.autoimport.fetch-banks.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/frontend/Library/Logs/az.autoimport.fetch-banks.log</string>
+</dict>
+</plist>

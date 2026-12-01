@@ -1,0 +1,73 @@
+{
+  "updated": "2026-12-01T17:53:13.582Z",
+  "sources": [
+    "https://hys.az",
+    "https://pasha-life.az"
+  ],
+  "hys": {
+    "minFee": 50,
+    "maxPct": {
+      "state": 44.93,
+      "private": 46.43
+    },
+    "yieldPct": 3
+  },
+  "products": [
+    {
+      "url": "https://pasha-life.az/products/hys/",
+      "name": "Həyatın Yaşam Sığortası",
+      "description": "Həyatın Yaşam Sığortası ilə əməkhaqqınızdan çıxılan vergi və sosial sigorta ödənişləri hesabınıza qayıdır. Heyat sigortasi həyatınız sığortalı olur.",
+      "amounts": []
+    },
+    {
+      "url": "https://pasha-life.az/products/icbari-sigorta/",
+      "name": "İcbari Həyat Sığortası",
+      "description": "İcbari sigorta ilə iş yerində bədbəxt hadisədən qorunun. Hissəvi ödəniş edərək icbari həyat sığortası xidmətinə qoşula bilərsiz. Onlayn icbari sigorta",
+      "amounts": []
+    },
+    {
+      "url": "https://pasha-life.az/products/korporativ-sigorta/",
+      "name": "Korporativ Həyat Sığortası",
+      "description": "Korporativ Həyat Sığortası daha az sığorta haqqı ilə sizi istənilən hadisədən və 20-yə qədər xəstəlikdən təminat altına alır.",
+      "amounts": []
+    },
+    {
+      "url": "https://pasha-life.az/products/usaqlar-ucun-heyat-sigortasi/",
+      "name": "Uşaqlar üçün Həyat Sığortası",
+      "description": "Uşaqlar üçün həyat sığortası cəmi 30 AZN-ə gözlənilməz sağlamlıq problemlərinə və ya digər həyat hadisələrinə qarşı maliyyə təhlükəsizliyini 3 il müddətinə təmin edir.",
+      "amounts": [
+        "30 AZN",
+        "15000 AZN"
+      ]
+    },
+    {
+      "url": "https://pasha-life.az/products/heyata-baglan-sigortasi/",
+      "name": "Həyata bağlan sığortası",
+      "description": "Kritik xəstəliklə qarşılaşmaq həm maddi, həm də mənəvi çətinliklər yarada bilər. Həyata bağlan sığortası ilə özünüzü və ailənizi gələcək xəstəliklərə qarşı qoruyun, həyata bağlanın!",
+      "amounts": [
+        "144 AZN",
+        "30,000 AZN",
+        "30.000 AZN"
+      ]
+    },
+    {
+      "url": "https://pasha-life.az/products/100-qat-sigorta/",
+      "name": "100 Qat Sığorta",
+      "description": "100 Qat sığorta",
+      "amounts": [
+        "10 AZN",
+        "1170 AZN",
+        "1000 AZN",
+        "170 AZN",
+        "2000 AZN",
+        "20 AZN"
+      ]
+    },
+    {
+      "url": "https://pasha-life.az/products/kredit-heyat-sigortasi/",
+      "name": "Kredit Həyat Sığortası",
+      "description": "",
+      "amounts": []
+    }
+  ]
+}

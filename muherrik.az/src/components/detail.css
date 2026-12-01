@@ -1,0 +1,132 @@
+/* Listing detail page (ListingDetail.jsx). Selectors are prefixed with .dt so they beat styles.css's .detail* rules. */
+.dt { padding-bottom: 24px; }
+.dt :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+.dt .dt-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+
+.dt-crumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 18px 0 12px; font-size: 14px; color: var(--muted); }
+.dt-crumbs a { color: var(--muted); } .dt-crumbs a:hover { color: var(--primary); }
+.dt-crumbs a[aria-current] { color: var(--text); font-weight: 600; }
+
+.dt-top { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas: "head head" "gal side"; gap: 16px 24px; align-items: start; }
+.dt-head { grid-area: head; min-width: 0; }
+.dt-gal { grid-area: gal; min-width: 0; }
+.dt-side { grid-area: side; position: sticky; top: 80px; }
+.dt .detail-title { font-size: 28px; margin: 0 0 8px; }
+.dt-facts { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 500; }
+.dt-facts li { display: inline-flex; gap: 6px; align-items: center; }
+.dt-facts .dt-ico { color: var(--muted); }
+
+.dp { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.dp-price { font-size: 30px; font-weight: 800; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dp .seller { padding: 12px 0 0; }
+.dp .card-tags.static { margin: 0; }
+
+.mv { border-radius: 12px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.mv-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.mv p { margin: 0; }
+.mv-good .mv-text { color: #16a34a; } .mv-bad .mv-text { color: #dc2626; }
+.mv-bar { position: relative; height: 10px; border-radius: 99px; margin: 6px 0 2px;
+  background: linear-gradient(90deg, #16a34a, #84cc16 35%, #eab308 50%, #f97316 65%, #dc2626); opacity: .9; }
+.mv-median { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); transform: translateX(-1px); }
+.mv-marker { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 4px solid var(--text); transform: translate(-50%, -50%); box-shadow: 0 1px 4px #0004; }
+.mv-scale { display: flex; justify-content: space-between; gap: 6px; }
+.mv a { color: var(--primary); font-weight: 600; }
+
+.dp-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dt .dt-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: center; }
+.dt .dt-act:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.dt .dt-act.active { border-color: var(--primary); color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.dt .dt-act.active .dt-ico { fill: currentColor; }
+.dt .dt-act:disabled { opacity: .5; cursor: not-allowed; }
+.dt .dp-phone { display: inline-flex; justify-content: center; align-items: center; gap: 8px; text-decoration: none; }
+
+.dt-tabs { position: sticky; top: 64px; z-index: 5; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 28px 0 8px; padding: 6px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 12px; }
+.dt-tabs::-webkit-scrollbar { display: none; }
+.dt-tabs a { padding: 8px 14px; border-radius: 8px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.dt-tabs a:hover { background: var(--bg); color: var(--text); }
+
+.dt-sec { scroll-margin-top: 130px; padding: 20px 0 4px; }
+.dt-sec h2 { font-size: 21px; margin: 0 0 14px; }
+.dt-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.dt-tile { display: flex; gap: 12px; align-items: center; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+.dt-tile .dt-ico { width: 24px; height: 24px; color: var(--primary); }
+.dt-tile b { overflow-wrap: anywhere; }
+.dt-desc h3 { margin: 20px 0 6px; }
+.dt .desc { white-space: pre-line; margin: 0 0 6px; line-height: 1.6; }
+.dt .desc.clamped { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+
+.dt-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin: 0; }
+.dt-specs > div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.dt-specs dt { color: var(--muted); }
+.dt-specs dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.dt .dup-note, .dt .vin-box { margin-top: 16px; }
+
+.dt-feat { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 20px; }
+.dt-feat li { display: flex; gap: 8px; align-items: center; }
+.dt-feat .dt-ico { color: #16a34a; }
+.dt .dt-more { margin-top: 14px; }
+.dt-hist { margin-top: 14px; }
+
+.dt-bottombar { display: none; }
+
+@media (max-width: 900px) {
+  .dt-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "gal" "head" "side"; }
+  .dt-side { position: static; }
+}
+@media (max-width: 760px) {
+  .dt { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .dt-gal { margin: 0 -16px; }
+  .dt-gal .gallery { border-radius: 0; }
+  .dt-gal .thumbs { padding: 0 16px; }
+  .dt .detail-title { font-size: 22px; }
+  .dt-specs { grid-template-columns: 1fr; }
+  .dt-tiles { grid-template-columns: 1fr 1fr; }
+  .dt-tabs { top: 56px; }
+  .dt-rail { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .dt-rail > * { scroll-snap-align: start; }
+  .dt-bottombar { display: flex; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; gap: 10px; align-items: center;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px #0000001a; }
+  .dt-bb-price { font-weight: 800; font-size: 18px; white-space: nowrap; }
+  .dt .dt-bb-call { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; text-decoration: none; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .dt .dt-bb-fav { flex: none; display: grid; place-items: center; color: var(--text); background: var(--surface); }
+  .dt .dt-bb-fav.active { color: var(--primary); } .dt .dt-bb-fav.active .dt-ico { fill: currentColor; }
+}
+
+/* ---------- gallery v2: fixed 4:3 stage, blurred fill, one-row thumb strip ---------- */
+.dt .gallery.gx { position: relative; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #0b0f17; isolation: isolate; }
+.dt .gx-blur { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(28px) brightness(.55); z-index: -1; }
+.dt .gx-main { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.dt .gx-main .car-photo { width: 100%; height: 100%; object-fit: contain; background: transparent; }
+.dt .gallery.gx .gal-nav { opacity: 0; transition: opacity .15s; background: #000a; width: 44px; height: 44px; }
+.dt .gallery.gx:hover .gal-nav, .dt .gallery.gx .gal-nav:focus-visible { opacity: 1; }
+.dt .gallery.gx .gal-count { left: 12px; right: auto; bottom: 12px; background: #000a; font-weight: 600; padding: 4px 10px; }
+.dt .gallery.gx .gal-full { top: 12px; right: 12px; background: #000a; }
+.dt .gx-dots { display: none; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); gap: 5px; }
+.dt .gx-dots i { width: 6px; height: 6px; border-radius: 50%; background: #fff6; display: block; transition: .2s; }
+.dt .gx-dots i.on { background: #fff; width: 16px; border-radius: 3px; }
+.dt .gx-strip { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 7 * 8px) / 8); gap: 8px; margin-top: 10px;
+  overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.dt .gx-strip::-webkit-scrollbar { display: none; }
+.dt .gx-thumb { position: relative; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer;
+  background: var(--border); scroll-snap-align: start; opacity: .6; transition: opacity .15s, box-shadow .15s; }
+.dt .gx-thumb:hover { opacity: .9; }
+.dt .gx-thumb.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--primary), 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent); }
+.dt .gx-thumb .car-photo, .dt .gx-thumb .car-svg { width: 100%; height: 100%; object-fit: cover; }
+.dt .gx-more { position: absolute; inset: 0; display: grid; place-items: center; background: #000a; color: #fff; font-weight: 700; font-size: 16px; }
+@media (hover: none) { .dt .gallery.gx .gal-nav { opacity: 1; } }
+@media (max-width: 760px) {
+  .dt .gallery.gx { border-radius: 0; }
+  .dt .gallery.gx .gal-nav { display: none; }       /* swipe instead */
+  .dt .gx-dots { display: flex; }
+  .dt .gallery.gx .gal-count { top: 12px; bottom: auto; left: 12px; font-size: 12px; }   /* keep clear of the dots */
+  .dt .gx-strip { grid-auto-columns: 22%; padding: 0 16px; }
+}
+
+.dt .avatar.avatar-src { background: #1d4ed8; color: #fff; }
+.dt .dp-src-note { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; }
+.dt .dt-act { white-space: nowrap; }
+
+/* summary lead + grouped specs */
+.dt-lead { margin: 0 0 16px; font-size: 16px; line-height: 1.65; color: var(--text); max-width: 78ch; }
+.dt-grp-wrap + .dt-grp-wrap { margin-top: 20px; }
+.dt-grp { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--primary); }

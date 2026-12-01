@@ -1,0 +1,78 @@
+/* Quick view popup */
+.qv-backdrop { position: fixed; inset: 0; z-index: 100; background: #0b0f17b3; backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; animation: qv-fade .15s ease-out; }
+@keyframes qv-fade { from { opacity: 0; } }
+.qv { position: relative; width: min(1040px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border-radius: 18px;
+  display: grid; grid-template-columns: 1.15fr 1fr; box-shadow: 0 30px 80px #0006; animation: qv-pop .18s cubic-bezier(.2,.8,.2,1); }
+@keyframes qv-pop { from { transform: translateY(12px) scale(.98); opacity: 0; } }
+.qv-close { position: absolute; top: 10px; right: 10px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #000a; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+.qv-body { padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.qv-price { font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qv-title { margin: 0; font-size: 20px; }
+.qv-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.qv-specs td { padding: 7px 10px; font-size: 14px; }
+.qv-body h4 { margin: 6px 0 0; }
+.qv-desc { margin: 0; font-size: 14px; max-height: 140px; overflow: auto; white-space: pre-wrap; }
+.qv-loading { color: var(--muted); font-size: 14px; }
+.qv-actions { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--border); }
+
+/* card trigger: round icon under the ♡ button (top-right) — bottom-left belongs to "Müqayisə et" */
+.qv-btn { position: absolute; top: 48px; right: 8px; z-index: 2; height: 34px; min-width: 34px; padding: 0 9px; border: 0; border-radius: 99px;
+  background: #ffffffe6; color: #111; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  box-shadow: 0 1px 4px #0002; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+.qv-btn .qv-lbl { display: none; font-size: 12.5px; }
+.card:hover .qv-btn, .qv-btn:focus-visible { opacity: 1; }
+.qv-btn:hover .qv-lbl, .qv-btn:focus-visible .qv-lbl { display: inline; }
+@media (hover: none) { .qv-btn { opacity: 1; } }
+
+@media (max-width: 760px) {
+  .qv { grid-template-columns: 1fr; }
+  .qv-backdrop { padding: 0; align-items: end; }
+  .qv { border-radius: 18px 18px 0 0; max-height: 92vh; }
+}
+/* single photo: no thumbs row → true centre */
+.qv-gal:not(:has(.qv-thumbs)) 
+/* ===== gallery (pro) ===== */
+.qv { align-items: start; }
+.qv-gal { position: sticky; top: 0; align-self: start; background: #05070b; overflow: hidden; user-select: none; }
+/* the photo column is only as tall as the photo; the text column scrolls next to it */
+.qv { align-items: start; }
+.qv-stage { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 78vh; overflow: hidden; display: grid; place-items: center; }
+.qv-bg { position: absolute; inset: -24px; background-size: cover; background-position: center; filter: blur(22px) brightness(.55) saturate(1.15); transform: scale(1.08); }
+.qv-img { position: relative; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; cursor: zoom-in;
+  box-shadow: 0 12px 40px #0008; animation: qv-in .28s ease-out; }
+@keyframes qv-in { from { opacity: 0; transform: scale(.985); } }
+.qv-stage .car-svg { width: 100%; height: 100%; }
+
+.qv-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ffffff33;
+  background: #0b0f17a6; backdrop-filter: blur(10px); color: #fff; cursor: pointer; display: grid; place-items: center;
+  opacity: 0; transition: opacity .18s, background .18s, transform .18s; }
+.qv-gal:hover .qv-nav, .qv-nav:focus-visible { opacity: 1; }
+.qv-nav:hover { background: #0b0f17e6; transform: translateY(-50%) scale(1.06); }
+.qv-nav.prev { left: 14px; } .qv-nav.next { right: 14px; }
+.qv-nav svg, .qv-full svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.qv-gal:has(.qv-thumbs) .qv-nav { top: calc(50% - 34px); }
+
+.qv-hud { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; }
+.qv-gal:has(.qv-thumbs) .qv-hud { bottom: 82px; }
+.qv-count { font: 600 12px/1 Inter, system-ui, sans-serif; letter-spacing: .03em; color: #fff; background: #0b0f17b3; backdrop-filter: blur(8px);
+  padding: 7px 10px; border-radius: 99px; border: 1px solid #ffffff22; }
+.qv-full { width: 32px; height: 32px; border-radius: 99px; border: 1px solid #ffffff22; background: #0b0f17b3; backdrop-filter: blur(8px); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.qv-full svg { width: 16px; height: 16px; }
+
+.qv-thumbs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: 8px; padding: 22px 12px 12px; overflow-x: auto;
+  background: linear-gradient(to top, #000c, #0000); scrollbar-width: none; }
+.qv-thumbs::-webkit-scrollbar { display: none; }
+.qv-thumbs button { flex: 0 0 72px; aspect-ratio: 4 / 3; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #111;
+  cursor: pointer; opacity: .55; transition: opacity .15s, border-color .15s, transform .15s; }
+.qv-thumbs button:hover { opacity: .9; }
+.qv-thumbs button.on { border-color: #fff; opacity: 1; transform: translateY(-2px); }
+.qv-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* fullscreen: the gallery takes the whole popup */
+.qv:has(.qv-gal.full) { grid-template-columns: 1fr; width: min(1400px, 100%); }
+.qv:has(.qv-gal.full) .qv-body { display: none; }
+.qv-gal.full .qv-stage { aspect-ratio: auto; height: calc(100vh - 32px); max-height: none; }
+.qv-gal.full .qv-img { cursor: zoom-out; }
+
+@media (hover: none) { .qv-nav { opacity: 1; width: 38px; height: 38px; } }
+@media (max-width: 760px) { .qv-stage { max-height: 52vh; } .qv-thumbs button { flex-basis: 60px; } }

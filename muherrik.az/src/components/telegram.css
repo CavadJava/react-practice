@@ -1,0 +1,7 @@
+.tg-wrap { display: inline-flex; flex-direction: column; gap: 4px; }
+.tg-btn { background: #229ed9; color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; font-size: 14px; }
+.tg-btn:hover { background: #1b8bc0; }
+.tg-btn:disabled { opacity: .6; cursor: default; }
+.tg-err { color: #d33; font-size: 12px; }
+.filters .tg-wrap, .seller-box .tg-wrap { display: flex; margin: 8px 0; }
+.filters .tg-btn, .seller-box .tg-btn { width: 100%; }

@@ -1,0 +1,28 @@
+# /etc/systemd/system/emlakaxtar-api.service — Go API for emlakaxtar.myteslahubs.com
+[Unit]
+Description=emlakaxtar (property search) Go API
+After=network.target
+
+[Service]
+Environment=ADDR=127.0.0.1:8112
+Environment=CORS_ORIGIN=https://emlakaxtar.myteslahubs.com
+Environment=PUBLIC_URL=https://emlakaxtar.myteslahubs.com
+# Telegram saved-search alerts: token file exists only on the host that runs the bot
+# (one bot can be polled from one place only). Missing file → alerts disabled.
+EnvironmentFile=-/etc/evaxtar/telegram.env
+# persistent subscriptions: /var/lib/emlakaxtar-api/alerts.json (exported as STATE_DIRECTORY)
+StateDirectory=emlakaxtar-api
+# listing sources: arenda,ipoteka,binam,evv,unvan,tezbazar,evonline (+ tap,vipemlak locally: they 403 this server).
+# arenda: first results page, ≤1 req/1.5 s, 10 min cache.
+Environment=SOURCE=arenda,ipoteka,binam,evv,unvan,tezbazar,evonline
+ExecStart=/opt/emlakaxtar-api/emlakaxtar-api
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

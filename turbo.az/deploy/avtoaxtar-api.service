@@ -1,0 +1,21 @@
+# /etc/systemd/system/avtoaxtar-api.service — Go API for avtoaxtar.myteslahubs.com
+[Unit]
+Description=avtoaxtar (turbo.az filter) Go API
+After=network.target
+
+[Service]
+Environment=ADDR=127.0.0.1:8111
+Environment=CORS_ORIGIN=https://avtoaxtar.myteslahubs.com
+# fetch listings from turbo.az (throttled to 1 request/s, cached in memory)
+Environment=TURBO_FETCH=1
+ExecStart=/opt/avtoaxtar-api/avtoaxtar-api
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

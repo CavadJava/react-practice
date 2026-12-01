@@ -1,140 +1,146 @@
-# Kite Simulation — Design Spec
+# Kite Simulation — Design Spec / Uçurtma Simulyasiyası — Dizayn Spesifikasiyası
 
-**Date:** 2026-10-14  
-**Author:** cavadjava
+**Date / Tarix:** 2026-10-14  
+**Author / Müəllif:** cavadjava
 
 ---
 
-## Overview
+## Overview / Ümumi Baxış
 
 A physics-based interactive kite simulation with decorative animated visuals. Built as a standalone new repository using React + TypeScript + HTML5 Canvas API. No heavy physics library or 3D engine — all simulation runs in a custom `requestAnimationFrame` loop.
 
+Fizika əsaslı interaktiv uçurtma simulyasiyası — dekorativ animasiya vizualları ilə. Müstəqil yeni repozitoriyada React + TypeScript + HTML5 Canvas API ilə qurulur. Ağır fizika kitabxanası və ya 3D mühərriki yoxdur — bütün simulyasiya xüsusi `requestAnimationFrame` dövrəsində işləyir.
+
 ---
 
-## Architecture
+## Architecture / Arxitektura
 
 Single-page React app scaffolded with Vite + TypeScript.
 
+Vite + TypeScript ilə qurulmuş tək-səhifəlik React tətbiqi.
+
 ```
 src/
-  App.tsx                  # Root, mounts KiteCanvas full-viewport
+  App.tsx                  # Root, mounts KiteCanvas full-viewport / Kök, KiteCanvas-ı tam ekranda quraşdırır
   components/
-    KiteCanvas.tsx         # Canvas element, wires physics + controls + renderer
+    KiteCanvas.tsx         # Canvas element, wires physics + controls + renderer / Canvas elementi, fizika + idarəetmə + rendereri birləşdirir
   hooks/
-    useKitePhysics.ts      # Simulation state + physics tick
-    useControls.ts         # Mouse, keyboard, touch input
+    useKitePhysics.ts      # Simulation state + physics tick / Simulyasiya vəziyyəti + fizika addımı
+    useControls.ts         # Mouse, keyboard, touch input / Siçan, klaviatura, toxunma girişi
   simulation/
-    physics.ts             # Force calculations (wind, lift, drag, tension)
-    noise.ts               # Simple Perlin/value noise for wind turbulence
+    physics.ts             # Force calculations (wind, lift, drag, tension) / Qüvvə hesablamaları (külək, qaldırma, sürtünmə, ip gərginliyi)
+    noise.ts               # Simple Perlin/value noise for wind turbulence / Külək turbulentliyi üçün sadə Perlin/dəyər küyü
   renderer/
-    drawKite.ts            # Kite diamond shape + rotation
-    drawTail.ts            # Bezier ribbon tail segments
-    drawString.ts          # Sagging string line
-    drawBackground.ts      # Sky gradient + drifting clouds
-    drawHUD.ts             # Wind indicator arrow + stats overlay
-  types.ts                 # Shared types: Vec2, KiteState, WindState
+    drawKite.ts            # Kite diamond shape + rotation / Uçurtma romb forması + fırlanma
+    drawTail.ts            # Bezier ribbon tail segments / Bezier lent quyruq seqmentləri
+    drawString.ts          # Sagging string line / Sarkma ip xətti
+    drawBackground.ts      # Sky gradient + drifting clouds / Göy qradienti + sürüşən buludlar
+    drawHUD.ts             # Wind indicator arrow + stats overlay / Külək göstəricisi oxu + statistika üst-üstə
+  types.ts                 # Shared types: Vec2, KiteState, WindState / Ümumi tiplər: Vec2, KiteState, WindState
 ```
 
 One `<canvas>` fills the viewport. No DOM elements over the canvas except the HUD (drawn on canvas itself).
 
+Bir `<canvas>` tam görünüş sahəsini doldurur. Canvas üzərində HUD-dan başqa DOM elementi yoxdur (HUD canvas-ın özündə çəkilir).
+
 ---
 
-## Physics Model
+## Fizika Modeli
 
-### State
+### Vəziyyət
 
 ```ts
 type KiteState = {
-  pos: Vec2;        // world position
-  vel: Vec2;        // velocity
-  angle: number;    // facing direction (radians)
-  stringLength: number; // current max string length (px)
+  pos: Vec2;        // dünya mövqeyi
+  vel: Vec2;        // sürət
+  angle: number;    // baxış istiqaməti (radianla)
+  stringLength: number; // cari maksimum ip uzunluğu (px)
 }
 
 type WindState = {
-  direction: number;  // radians
-  strength: number;   // 0–1 normalized
+  direction: number;  // radianla
+  strength: number;   // 0–1 normallaşdırılmış
   turbulence: boolean;
 }
 ```
 
-### Forces (per frame)
+### Qüvvələr (hər kadrda)
 
-Each `requestAnimationFrame` tick applies:
+Hər `requestAnimationFrame` addımında tətbiq olunur:
 
-1. **Wind force** — `direction + noise offset` × `strength` pushes kite position
-2. **Lift** — perpendicular to wind direction, proportional to wind strength, keeps kite airborne
-3. **Drag** — velocity × damping coefficient (0.92–0.97) slows kite each frame
-4. **String tension** — if distance(kite, anchor) > stringLength, apply restoring force toward anchor; strength proportional to overshoot
+1. **Külək qüvvəsi** — `istiqamət + küy ofset` × `güc` uçurtma mövqeyini itələyir
+2. **Qaldırma** — külək istiqamətinə perpendikulyar, külək gücünə mütənasib, uçurtmanı havada saxlayır
+3. **Sürtünmə** — sürət × sönümləmə əmsalı (0.92–0.97) uçurtmanı hər kadrda yavaşıdır
+4. **İp gərginliyi** — əgər məsafə(uçurtma, lövbər) > ipUzunluğu olarsa, lövbərə doğru bərpa qüvvəsi tətbiq edir; güc artıqlığa mütənasibdir
 
-Wind direction shifts slowly each frame via Perlin noise when turbulence is on.
+Turbulentlik açıq olduqda külək istiqaməti Perlin küyü vasitəsilə hər kadrda yavaşca dəyişir.
 
-### Boundaries
+### Sərhədlər
 
-Kite is clamped to canvas bounds. String has a minimum length of 80px and maximum of canvas diagonal.
-
----
-
-## Visuals
-
-### Sky Background
-- Vertical linear gradient: deep blue `#1a2a4a` at top → light horizon `#87ceeb`
-- 5–8 cloud patches drawn as overlapping white ellipses, drift left at a slow constant speed, wrap around
-
-### Kite
-- Diamond shape: 4 points relative to center, drawn with `ctx.beginPath` + lines
-- Colored in 4 quadrants (two colors alternating)
-- Rotates to face velocity direction each frame
-- Tilts ±15° based on wind angle offset
-
-### Tail
-- 12 segments, each a small offset from the previous
-- Drawn as a quadratic bezier ribbon
-- Segment positions lag behind kite position with a spring (each segment chases the one ahead)
-- Width tapers from 8px at kite end to 1px at tip
-
-### String
-- Single quadratic bezier from anchor to kite
-- Control point sags downward by `stringLength * 0.1`
-- Color: `rgba(255,255,255,0.6)`, lineWidth 1.5
-
-### Anchor
-- Small hand/person icon drawn at anchor position (bottom-center by default)
-- Moves horizontally with mouse drag, clamped to bottom 10% of canvas
-
-### HUD (drawn on canvas)
-- Wind direction arrow — top-right corner, rotates with wind direction
-- Wind strength bar — next to arrow
-- String length (px) — text label
-- Kite altitude — distance from anchor, in canvas units
+Uçurtma canvas sərhədləri daxilində saxlanılır. İpin minimum uzunluğu 80px, maksimum uzunluğu canvas diaqonalıdır.
 
 ---
 
-## Controls
+## Vizuallar
 
-| Input | Action |
-|-------|--------|
-| Mouse drag (horizontal) | Move anchor left/right |
-| Mouse scroll | Reel string in (scroll up) / out (scroll down) |
-| Arrow Left / Right | Nudge wind direction |
-| Arrow Up | Increase wind strength |
-| Arrow Down | Decrease wind strength |
-| Space | Toggle wind turbulence on/off |
-| Touch drag | Same as mouse drag (mobile) |
+### Göy Fonu
+- Şaquli xətti qradient: yuxarıda tünd mavi `#1a2a4a` → üfüqdə açıq `#87ceeb`
+- 5–8 bulud parçası üst-üstə düşən ağ ellipslərlə çəkilir, yavaş sabit sürətlə sola sürüşür, kənara çatanda geri dönür
+
+### Uçurtma
+- Romb forması: mərkəzə nisbətən 4 nöqtə, `ctx.beginPath` + xətlərlə çəkilir
+- 4 kvadrantda rənglənir (iki rəng növbəli)
+- Hər kadrda sürət istiqamətinə doğru fırlanır
+- Külək bucağı ofsetinə görə ±15° əyilir
+
+### Quyruq
+- 12 seqment, hər biri əvvəlkindən kiçik bir ofsetdə
+- Kvadratik bezier lent kimi çəkilir
+- Seqment mövqeləri yay ilə uçurtma mövqeyinin arxasında qalır (hər seqment önündəkini izləyir)
+- Eni uçurtma ucundan 8px-dən uc hissəyə 1px-ə qədər daralır
+
+### İp
+- Lövbərdən uçurtmaya tək kvadratik bezier
+- İdarə nöqtəsi `ipUzunluğu * 0.1` qədər aşağı sarkar
+- Rəng: `rgba(255,255,255,0.6)`, xətt eni 1.5
+
+### Lövbər
+- Lövbər mövqeyində kiçik əl/adam ikonu çəkilir (standart olaraq aşağı mərkəzdə)
+- Siçan sürükləməsi ilə üfüqi hərəkət edir, canvas-ın alt 10%-inə sıxışdırılır
+
+### HUD (canvas-da çəkilir)
+- Külək istiqaməti oxu — yuxarı sağ künc, külək istiqaməti ilə fırlanır
+- Külək gücü çubuğu — oxun yanında
+- İp uzunluğu (px) — mətn etiketi
+- Uçurtma hündürlüyü — lövbərdən məsafə, canvas vahidlərində
 
 ---
 
-## Error Handling
+## İdarəetmə
 
-- Canvas resize: `ResizeObserver` on the container resets canvas width/height and re-centers anchor
-- Physics NaN guard: clamp velocity and position each frame to prevent runaway values
-- No network calls, no persistence — pure in-memory simulation
+| Giriş | Əməliyyat |
+|-------|-----------|
+| Siçan sürükləmə (üfüqi) | Lövbəri sola/sağa hərəkət etdir |
+| Siçan sürüşdürməsi | İpi yığ (yuxarı sürüşdür) / burax (aşağı sürüşdür) |
+| Sol / Sağ ox düymələri | Külək istiqamətini tənzimlə |
+| Yuxarı ox düyməsi | Külək gücünü artır |
+| Aşağı ox düyməsi | Külək gücünü azalt |
+| Boşluq | Külək turbulentliyini aç/bağla |
+| Toxunma sürükləməsi | Siçan sürükləməsi ilə eyni (mobil) |
 
 ---
 
-## Out of Scope
+## Xəta Emalı
 
-- Multiplayer / shared state
-- Sound effects
-- Saving/loading sessions
-- Multiple kites
+- Canvas ölçü dəyişimi: konteynerdə `ResizeObserver` canvas en/hündürlüyünü sıfırlayır və lövbəri yenidən mərkəzləyir
+- Fizika NaN qoruyucusu: idarəsiz dəyərlərin qarşısını almaq üçün hər kadrda sürət və mövqeyi sıxışdır
+- Şəbəkə çağırışı yoxdur, saxlama yoxdur — tamamilə yaddaş daxili simulyasiya
+
+---
+
+## Əhatə Daxilindən Kənar
+
+- Çoxistifadəçi / paylaşılan vəziyyət
+- Səs effektləri
+- Sessiyaları saxlama/yükləmə
+- Çoxlu uçurtmalar

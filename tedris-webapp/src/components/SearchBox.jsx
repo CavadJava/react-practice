@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { routeUrl } from '../data/content.js';
+import { authedFetch, canRead } from '../auth.js';
 
 let indexPromise = null;
 function loadIndex() {
   if (!indexPromise) {
-    indexPromise = fetch('/search-index.json')
+    indexPromise = authedFetch('/search-index.json')
       .then((r) => r.json())
       .then((items) =>
-        items.map((it) => ({
+        items
+          .filter((it) => canRead(it.path))
+          .map((it) => ({
           ...it,
           titleLc: it.title.toLowerCase(),
           hay: `${it.title} ${it.path} ${it.excerpt}`.toLowerCase(),

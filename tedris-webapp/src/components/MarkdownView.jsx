@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { contentUrl, routeUrl } from '../data/content.js';
 import Mermaid from './Mermaid.jsx';
+import { authedFetch } from '../auth.js';
+import { useI18n } from '../i18n.js';
 
 function slugify(text) {
   return text
@@ -23,25 +25,55 @@ function resolveDocLink(href, filePath) {
   return routeUrl(p.replace(/\/README$/i, ''));
 }
 
+// Lines that start with a 🇬🇧 or 🇷🇺 flag are English/Russian translations.
+// They are wrapped in a span that is hidden by default; the page toolbar
+// reveals them. Fenced code is left untouched.
+function markLangLines(text) {
+  let fence = false;
+  return text
+    .split('\n')
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) {
+        fence = !fence;
+        return line;
+      }
+      if (fence) return line;
+      const m = /^(\s*)(🇬🇧|🇷🇺)\s?(.*)$/.exec(line);
+      if (!m) return line;
+      const cls = m[2] === '🇬🇧' ? 'lang-en' : 'lang-ru';
+      return `${m[1]}<span class="lang-alt ${cls}">${m[2]} ${m[3]}</span>`;
+    })
+    .join('\n');
+}
+
 export default function MarkdownView({ filePath, onHeadings }) {
   const [state, setState] = useState({ status: 'loading', text: '' });
+  const [show, setShow] = useState({ en: false, ru: false });
   const ref = useRef(null);
+  const hasLang = state.status === 'ok' && /🇬🇧|🇷🇺/.test(state.text);
+  const body = useMemo(() => (state.status === 'ok' ? markLangLines(state.text) : ''), [state]);
+
+  const { lang } = useI18n();
+
+  // Dil "en"-dirsə əvvəl public/content/en/... versiyasına baxırıq; tapılmasa Azərbaycanca göstərilir
+  const fetchText = (url) =>
+    authedFetch(url).then((r) => {
+      if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) throw new Error(r.status);
+      return r.text();
+    });
 
   useEffect(() => {
     let cancelled = false;
-    fetch(contentUrl(filePath))
-      .then((r) => {
-        if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) {
-          throw new Error(r.status);
-        }
-        return r.text();
-      })
+    const load = lang === 'en'
+      ? fetchText(`/content/en/${contentUrl(filePath).replace(/^\/content\//, '')}`).catch(() => fetchText(contentUrl(filePath)))
+      : fetchText(contentUrl(filePath));
+    load
       .then((text) => !cancelled && setState({ status: 'ok', text }))
       .catch(() => !cancelled && setState({ status: 'error', text: '' }));
     return () => {
       cancelled = true;
     };
-  }, [filePath]);
+  }, [filePath, lang]);
 
   useEffect(() => {
     if (state.status !== 'ok' || !ref.current) return;
@@ -60,8 +92,32 @@ export default function MarkdownView({ filePath, onHeadings }) {
   if (state.status === 'loading') return <p className="notice">Yüklənir…</p>;
   if (state.status === 'error') return <p className="notice">Fayl tapılmadı.</p>;
 
+  const toggle = (k) => setShow((s) => ({ ...s, [k]: !s[k] }));
+  const articleClass = `markdown${show.en ? ' show-en' : ''}${show.ru ? ' show-ru' : ''}`;
+
   return (
-    <article className="markdown" ref={ref}>
+    <>
+      {hasLang && (
+        <div className="lang-bar">
+          <button
+            type="button"
+            className="lang-toggle"
+            aria-pressed={show.en}
+            onClick={() => toggle('en')}
+          >
+            🇬🇧 English
+          </button>
+          <button
+            type="button"
+            className="lang-toggle"
+            aria-pressed={show.ru}
+            onClick={() => toggle('ru')}
+          >
+            🇷🇺 Русский
+          </button>
+        </div>
+      )}
+    <article className={articleClass} ref={ref}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw]}
@@ -94,8 +150,9 @@ export default function MarkdownView({ filePath, onHeadings }) {
           },
         }}
       >
-        {state.text}
+        {body}
       </ReactMarkdown>
     </article>
+    </>
   );
 }

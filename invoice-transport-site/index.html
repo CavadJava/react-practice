@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muqayise.az — maliyyə kalkulyatorları</title>
+  <meta name="robots" content="noai, noimageai">
+  <meta name="description" content="Avtomobil idxalı, kredit, depozit, valyuta, əmək haqqı və HYS kalkulyatorları — Azərbaycan bankları və 2026 vergi qaydaları ilə.">
+  <link rel="alternate" hreflang="az" href="https://investisiya.myteslahubs.com/">
+  <link rel="alternate" hreflang="en" href="https://investisiya.myteslahubs.com/en">
+  <link rel="alternate" hreflang="ru" href="https://investisiya.myteslahubs.com/ru">
+  <link rel="alternate" hreflang="x-default" href="https://investisiya.myteslahubs.com/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600;7..72,700&family=Onest:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="style.css?v=123">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Seçilmiş temanı CSS yüklənmədən tətbiq et (ağ-qara "yanıb-sönmə" olmasın)
+    try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+    // Yeni il ab-havası: 15 noyabr – 15 yanvar avtomatik (yoxlamaq üçün ?ny=1 / ?ny=0); bəzəkləri newyear.js çəkir
+    try {
+      var d = new Date(), m = d.getMonth(), day = d.getDate(), q = /[?&]ny=([01])/.exec(location.search);
+      // Bayram günləri (17, 20, 25 noyabr, 1 dekabr) hero bayram səhnəsini göstərir — həmin gün Yeni il bəzəyi gizlənir
+      var h = /[?&]hd=\d{4}-(\d{2})-(\d{2})/.exec(location.search), hm = h ? +h[1] - 1 : m, hdd = h ? +h[2] : day;
+      var hdDay = ["10-17", "10-20", "10-25", "11-1"].indexOf(hm + "-" + hdd) >= 0;
+      if (q ? q[1] === "1" : !hdDay && ((m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 15))) document.documentElement.classList.add("ny");
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <nav class="navbar navbar-expand navbar-dark">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+          <span class="brand-mark">₼</span>
+          <span class="brand-name">Muqayise<span>.az</span></span>
+        </a>
+        <span class="live-pill ms-auto" id="heroLive">● Canlı məlumat</span>
+        <div class="lang-switch" id="langSwitch">
+          <button type="button" class="lang-btn" id="langBtn" aria-expanded="false" aria-controls="langMenu" aria-label="Dil seçimi: Azərbaycanca">
+            <span class="lang-flag" aria-hidden="true">🇦🇿</span><span class="lang-cur" lang="az" aria-hidden="true">Azərbaycanca</span><span class="lang-caret" aria-hidden="true"></span>
+          </button>
+          <div class="lang-menu" id="langMenu" hidden>
+            <ul aria-label="Dil seçimi">
+              <li><a href="/" hreflang="az" lang="az" data-lang="az"><span aria-hidden="true">🇦🇿</span> Azərbaycanca</a></li>
+              <li><a href="/en" hreflang="en" lang="en" data-lang="en"><span aria-hidden="true">🇬🇧</span> English</a></li>
+              <li><a href="/ru" hreflang="ru" lang="ru" data-lang="ru"><span aria-hidden="true">🇷🇺</span> Русский</a></li>
+            </ul>
+          </div>
+        </div>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Rəng rejimi">🌓 <span>Avtomatik</span></button>
+      </div>
+    </nav>
+
+    <div class="container hero">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-6">
+          <!-- Reklam slaydları: birinci slayd həmişə buradadır, qalanlarını (canlı rəqəmlərlə) promo.js əlavə edir -->
+          <section class="promo hero-promo" id="heroPromo" aria-roledescription="carousel" aria-label="Muqayise.az təklifləri">
+            <div class="promo-track" aria-live="off">
+              <div class="promo-slide is-active" data-static role="group" aria-roledescription="slide">
+                <h1 class="hero-title">Pulunuzla bağlı hər hesabı <span class="hl">bir dəqiqəyə</span> aparın</h1>
+                <p class="hero-sub">Maaş, kredit, depozit, valyuta, avtomobil idxalı və HYS — Azərbaycan banklarının real faizləri və 2026 vergi qaydaları ilə.</p>
+                <a class="promo-cta" href="#save">Hesablamağa başlayın <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </section>
+          <div class="hero-chips">
+            <a href="#save" class="hero-chip">🎯 Pulumu harada saxlayım?</a>
+            <a href="#salary" class="hero-chip">💼 Maaşım nə qədərdir?</a>
+            <a href="#car" class="hero-chip">🚗 Avtomobil neçəyə başa gəlir?</a>
+            <a href="#compare" class="hero-chip" data-cmp-go="banks">⚖️ Bankları müqayisə et</a>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="hero-board">
+            <a class="hero-tile" href="#fx">
+              <small>💱 USD — ən yaxşı satış</small>
+              <strong id="heroUsd">—</strong>
+              <span id="heroUsdBank">bank məzənnəsi</span>
+            </a>
+            <a class="hero-tile" href="#deposit">
+              <small>📈 Manat depoziti — ən yüksək</small>
+              <strong id="heroDep">—</strong>
+              <span id="heroDepBank">illik, 1 il</span>
+            </a>
+            <a class="hero-tile" href="#banks">
+              <small>💳 Kredit — ən aşağı faiz</small>
+              <strong id="heroLoan">—</strong>
+              <span id="heroLoanBank">minimal illik</span>
+            </a>
+            <a class="hero-tile" href="#pasha">
+              <small>🛡️ HYS — maaşdan yığım</small>
+              <strong>Vergisiz</strong>
+              <span>+ işəgötürənin DSMF payı</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+   <div class="row g-4">
+    <!-- ================= SOL TABLAR ================= -->
+    <div class="col-lg-3">
+      <nav class="side-tabs" role="tablist" aria-label="Xidmətlər">
+        <div class="side-group">Maaş və qənaət</div>
+        <a class="side-tab" href="#save" data-tab="save" role="tab">
+          <span class="side-ico">🎯</span>
+          <span><strong>Pulumu harada saxlayım?</strong><small>Depozit · Dollar · HYS</small></span>
+        </a>
+        <a class="side-tab" href="#salary" data-tab="salary" role="tab">
+          <span class="side-ico">💼</span>
+          <span><strong>Əmək haqqı</strong><small>Net ↔ Gross, 2026</small></span>
+        </a>
+        <a class="side-tab" href="#pasha" data-tab="pasha" role="tab">
+          <span class="side-ico">🛡️</span>
+          <span><strong>PAŞA Həyat</strong><small>HYS yığım kalkulyatoru</small></span>
+        </a>
+
+        <div class="side-group">Bank və valyuta</div>
+        <a class="side-tab" href="#deposit" data-tab="deposit" role="tab">
+          <span class="side-ico">📈</span>
+          <span><strong>Depozit</strong><small>Hansı bankda nə qədər qazanc</small></span>
+        </a>
+        <a class="side-tab" href="#loan" data-tab="loan" role="tab">
+          <span class="side-ico">💳</span>
+          <span><strong>Kredit</strong><small>Aylıq ödəniş hesabı</small></span>
+        </a>
+        <a class="side-tab" href="#limit" data-tab="limit" role="tab">
+          <span class="side-ico">🧭</span>
+          <span><strong>Kredit limitim</strong><small>Maaşa görə təxmini məbləğ</small></span>
+        </a>
+        <a class="side-tab" href="#fx" data-tab="fx" role="tab">
+          <span class="side-ico">💱</span>
+          <span><strong>Valyuta çevirici</strong><small>Ən sərfəli bank</small></span>
+        </a>
+        <a class="side-tab" href="#banks" data-tab="banks" role="tab">
+          <span class="side-ico">🏦</span>
+          <span><strong>Banklar</strong><small>Faiz və məzənnə müqayisəsi</small></span>
+        </a>
+        <a class="side-tab" href="#compare" data-tab="compare" role="tab">
+          <span class="side-ico">⚖️</span>
+          <span><strong>Müqayisə</strong><small>Bank vs bank · maaş · maşın</small></span>
+        </a>
+
+        <div class="side-group">İnvestisiya</div>
+        <a class="side-tab" href="#trade" data-tab="trade" role="tab">
+          <span class="side-ico">💹</span>
+          <span><strong>Ticarət</strong><small>Səhm, istiqraz · broker</small></span>
+        </a>
+
+        <div class="side-group">Avtomobil</div>
+        <a class="side-tab" href="#bidcars" data-tab="bidcars" role="tab">
+          <span class="side-ico">🔨</span>
+          <span><strong>Bid Cars</strong><small>Maksimum təklif · VIN</small></span>
+        </a>
+        <a class="side-tab" href="#car" data-tab="car" role="tab">
+          <span class="side-ico">🚗</span>
+          <span><strong>Avtomobil gətirmək</strong><small>Copart / IAAI → Bakı</small></span>
+        </a>
+        <a class="side-tab" href="#carloan" data-tab="carloan" role="tab">
+          <span class="side-ico">🏦</span>
+          <span><strong>Avtokredit</strong><small>Aylıq ödəniş · banklar</small></span>
+        </a>
+        <a class="side-tab" href="#carcost" data-tab="carcost" role="tab">
+          <span class="side-ico">🚘</span>
+          <span><strong>Avtomobil xərci</strong><small>Yanacaq · sığorta · servis</small></span>
+        </a>
+
+        <div class="side-group">Digər</div>
+        <a class="side-tab" href="#import" data-tab="import" role="tab">
+          <span class="side-ico">📦</span>
+          <span><strong>Mal gətirmək</strong><small>İdxal · satış qiyməti</small></span>
+        </a>
+        <a class="side-tab" href="#cargo" data-tab="cargo" role="tab">
+          <span class="side-ico">📮</span>
+          <span><strong>Kargo</strong><small>Şirkətləri müqayisə et</small></span>
+        </a>
+        <a class="side-tab" href="#calc" data-tab="calc" role="tab">
+          <span class="side-ico">🧮</span>
+          <span><strong>Kalkulyator</strong><small>Hesab və faiz</small></span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="col-lg-9">
+
+    <!-- ================= AVTOMOBİL KALKULYATORU ================= -->
+    <!-- ================= BID CARS: maksimum təklif, VIN yoxlama (bid.js) ================= -->
+    <section id="bidcars" class="mb-5 tab-section">
+      <h2 class="section-title">🔨 Bid Cars — auksionda neçəyə təklif verim?</h2>
+      <p class="lead-sm text-muted mb-3">Bakıda belə maşının qiymətini yazın — gətirmə xərcini çıxıb ən çox neçəyə təklif verə biləcəyinizi göstərək. Auksion, daşınma və gömrük parametrləri <a href="#car">Avtomobil gətirmək</a> tabından götürülür.</p>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <form id="bidForm" class="panel" novalidate>
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">1</span> Maksimum təklif</h3>
+              <div class="small text-muted mb-3">Maşın: <b id="bidCarInfo"></b> · <a href="#car">dəyiş</a></div>
+              <div class="row g-3">
+                <div class="col-sm-6"><label class="form-label" for="bidMarket">Bakıda bazar qiyməti</label>
+                  <div class="input-group"><input id="bidMarket" type="number" min="0" step="500" class="form-control" value="30000"><span class="input-group-text">₼</span></div></div>
+                <div class="col-sm-6"><label class="form-label" for="bidRepair">Təmir ehtiyatı</label>
+                  <div class="input-group"><input id="bidRepair" type="number" min="0" step="100" class="form-control" value="3000"><span class="input-group-text">₼</span></div></div>
+                <div class="col-sm-6"><label class="form-label" for="bidMargin">İstədiyim qənaət / qazanc</label>
+                  <div class="input-group"><input id="bidMargin" type="number" min="0" step="100" class="form-control" value="2000"><span class="input-group-text">₼</span></div></div>
+              </div>
+            </div>
+            <div id="bidResult" class="bid-result" aria-live="polite"></div>
+          </form>
+        </div>
+        <div class="col-lg-6">
+          <form id="bidVinForm" class="panel" novalidate>
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">2</span> VIN yoxlama</h3>
+              <div class="input-group mb-2">
+                <input id="bidVin" type="text" maxlength="17" class="form-control text-uppercase" placeholder="17 simvollu VIN" autocomplete="off" spellcheck="false">
+                <button class="btn btn-primary" type="submit">Yoxla</button>
+              </div>
+              <div class="form-text mb-2">Məlumat ABŞ-ın açıq NHTSA vPIC servisindən gəlir — yalnız VIN göndərilir.</div>
+              <div id="bidVinOut"></div>
+            </div>
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">3</span> Auksionda axtar</h3>
+              <div id="bidLinks" class="bid-links"><span class="small text-muted">VIN yazın — Copart, IAAI və bid.cars keçidləri yaranacaq.</span></div>
+              <p class="note small mt-2 mb-0">Satış tarixçəsinə və şəkillərə həmin saytlarda özünüz baxırsınız.</p>
+            </div>
+          </form>
+          <form id="bidNoteForm" class="panel mt-4" novalidate>
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">4</span> Təklif qeydləri</h3>
+              <p class="small text-muted mb-2">VIN, maksimum təklif aralığı və qeydiniz saxlanılır — yalnız bu brauzerdə.</p>
+              <div class="row g-2 mb-2">
+                <div class="col-sm-5"><input id="bidNoteTitle" type="text" class="form-control form-control-sm" placeholder="Ad (məs. lot nömrəsi)" maxlength="80"></div>
+                <div class="col-sm-7"><input id="bidNoteText" type="text" class="form-control form-control-sm" placeholder="Qeyd (məs. ön tərəf zədəli)" maxlength="300"></div>
+              </div>
+              <button type="submit" class="btn btn-sm btn-primary mb-3">💾 Yadda saxla</button>
+              <ul id="bidNotes" class="bid-cases"></ul>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <form id="cvForm" class="panel fuel-cmp mt-4" novalidate>
+        <h3 class="panel-title mb-1"><span class="step">5</span> Hansı maşını gətirmək sərfəlidir?</h3>
+        <p class="small text-muted mb-3">Variantları yan-yana yazın: gətirmə xərci + 5 il saxlama − 5 ildən sonra satış dəyəri.</p>
+        <div class="d-flex flex-wrap gap-3 align-items-end mb-3">
+          <div><label class="form-label small" for="cvKm">İllik yürüş</label>
+            <div class="input-group input-group-sm"><input id="cvKm" type="number" min="0" step="1000" value="15000" class="form-control"><span class="input-group-text">km</span></div></div>
+          <button type="button" id="cvAdd" class="btn btn-sm btn-outline-primary">➕ Variant əlavə et</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table fuel-table cv-table mb-0 align-middle">
+            <thead><tr><th>Maşın</th><th>Udulma, $</th><th>İl</th><th>Yanacaq</th><th>Mühərrik, sm³</th><th>Bakıda qiymət, ₼</th><th class="text-end">Gətirmə xərci</th><th class="text-end">5 il saxlama</th><th class="text-end">5 il sonra dəyər</th><th class="text-end">Xalis 5 il</th><th></th></tr></thead>
+            <tbody id="cvRows"></tbody>
+          </table>
+        </div>
+        <div class="fc-verdict" id="cvVerdict" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section id="car" class="mb-5 tab-section">
+      <h2 class="section-title">Avtomobilin Azərbaycana çatdırılma xərci</h2>
+      <div class="row g-4">
+        <!-- Form -->
+        <div class="col-lg-7">
+          <form id="carForm" class="panel" novalidate>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">1</span> Auksion və avtomobil</h3>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="carAuction">Auksion</label>
+                  <select id="carAuction" class="form-select">
+                    <option value="copart">Copart</option>
+                    <option value="iaai">IAAI</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carBid">Udulma məbləği</label>
+                  <div class="input-group">
+                    <input id="carBid" type="number" min="0" step="10" class="form-control" value="3000">
+                    <select id="carBidCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD" selected>$</option><option value="AZN">₼</option></select>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carPay">Ödəniş növü</label>
+                  <select id="carPay" class="form-select">
+                    <option value="secured">Secured (bank köçürməsi, çek)</option>
+                    <option value="unsecured">Unsecured (kart)</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carYear">Avtomobil ili</label>
+                  <input id="carYear" type="number" min="1980" max="2027" value="2020" class="form-control">
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carFuel">Yanacaq növü</label>
+                  <select id="carFuel" class="form-select">
+                    <option value="ev" selected>Elektrik</option>
+                    <option value="petrol">Benzin</option>
+                    <option value="diesel">Dizel</option>
+                    <option value="hybrid">Hibrid</option>
+                    <option value="phev">Plug-in hibrid</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carEngine">Mühərrik həcmi</label>
+                  <div class="input-group">
+                    <input id="carEngine" type="number" min="0" step="any" value="2000" class="form-control" inputmode="decimal" aria-describedby="carEngineHint">
+                    <span class="input-group-text">sm³</span>
+                  </div>
+                  <div class="form-text" id="carEngineHint">Litrlə də yaza bilərsiniz: 1.6 → 1600 sm³</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">2</span> Daşınma</h3>
+              <div class="form-check form-switch mb-3">
+                <input id="carLeg" class="form-check-input" type="checkbox" checked>
+                <label class="form-check-label" for="carLeg">Auksion → liman daşınması (ABŞ daxili)</label>
+              </div>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="carUsLeg">ABŞ → Gürcüstan</label>
+                  <div class="input-group">
+                    <input id="carUsLeg" type="number" min="0" value="2500" class="form-control">
+                    <select id="carUsLegCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD" selected>$</option><option value="AZN">₼</option></select></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carGeLeg">Gürcüstan → Bakı</label>
+                  <div class="input-group">
+                    <input id="carGeLeg" type="number" min="0" value="450" class="form-control">
+                    <select id="carGeLegCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD" selected>$</option><option value="AZN">₼</option></select></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carPort">Torpaq basdı (Azərbaycan)</label>
+                  <div class="input-group">
+                    <input id="carPort" type="number" min="0" value="300" class="form-control">
+                    <select id="carPortCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD">$</option><option value="AZN" selected>₼</option></select></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carLocal">Yerli daşınma (Bakı)</label>
+                  <div class="input-group">
+                    <input id="carLocal" type="number" min="0" value="120" class="form-control">
+                    <select id="carLocalCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD">$</option><option value="AZN" selected>₼</option></select></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carDays">Saxlama</label>
+                  <div class="input-group">
+                    <input id="carDays" type="number" min="0" value="0" class="form-control">
+                    <span class="input-group-text">gün</span></div>
+                  <div class="form-text">İlk 5 gün pulsuzdur.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">3</span> Əlavə hissələr</h3>
+
+              <div class="parts-head d-none d-sm-grid">
+                <span>Detal</span><span>Qiymət</span><span>Say</span><span class="text-end">Cəmi</span><span></span>
+              </div>
+              <div id="partsList"></div>
+              <button type="button" id="partsAdd" class="btn btn-outline-primary btn-sm mt-2">+ Detal əlavə et</button>
+              <div class="parts-total">
+                <span>Hissələrin cəmi</span>
+                <strong id="partsTotal">$0.00</strong>
+              </div>
+
+              <div class="row g-3 mt-1">
+                <div class="col-sm-6">
+                  <label class="form-label" for="carPartsShip">Hissələrin daşınması</label>
+                  <div class="input-group">
+                    <input id="carPartsShip" type="number" min="0" value="0" class="form-control">
+                    <select id="carPartsShipCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD" selected>$</option><option value="AZN">₼</option></select></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carExtra">Digər əlavə xərc</label>
+                  <div class="input-group">
+                    <input id="carExtra" type="number" min="0" value="0" class="form-control">
+                    <select id="carExtraCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD">$</option><option value="AZN" selected>₼</option></select></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">4</span> Azərbaycan gömrük və qeydiyyat</h3>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="carCustomsVal">Gömrük dəyəri <span class="text-muted fw-normal">(istəyə görə)</span></label>
+                  <div class="input-group">
+                    <input id="carCustomsVal" type="number" min="0" class="form-control" placeholder="avtomatik — CIF" aria-describedby="carCustomsValHint">
+                    <select id="carCustomsValCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD" selected>$</option><option value="AZN">₼</option></select></div>
+                  <div class="form-text" id="carCustomsValHint">Gömrük maşının bazar qiymətinə görə daha yüksək dəyər təyin edə bilər. Bilirsinizsə yazın.</div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carFormal">Aformit (rəsmiləşdirmə)</label>
+                  <div class="input-group"><input id="carFormal" type="number" min="0" value="500" class="form-control"><span class="input-group-text">₼</span></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carTint">Qara şüşələrə ödəniş</label>
+                  <div class="input-group"><input id="carTint" type="number" min="0" value="100" class="form-control"><span class="input-group-text">₼</span></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carPlate">Nömrə almaq</label>
+                  <div class="input-group"><input id="carPlate" type="number" min="0" value="550" class="form-control"><span class="input-group-text">₼</span></div>
+                </div>
+                <div class="col-sm-6 d-flex align-items-end">
+                  <div class="form-check form-switch mb-2">
+                    <input id="carTransit" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="carTransit">Tranzit (100 ₼)</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">5</span> Sığorta, vergi və valyuta</h3>
+              <div class="row g-3 align-items-end">
+                <div class="col-sm-6">
+                  <div class="form-check form-switch">
+                    <input id="carIns" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="carIns">Sığorta (1.5%)</label>
+                  </div>
+                  <div class="form-check form-switch">
+                    <input id="carVat" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="carVat">ƏDV 18% tətbiq et</label>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="carCur">Göstərilən valyuta</label>
+                  <select id="carCur" class="form-select">
+                    <option value="both">AZN və USD</option>
+                    <option value="azn">Yalnız AZN ₼</option>
+                    <option value="usd">Yalnız USD $</option>
+                  </select>
+                </div>
+              </div>
+              <p class="note mt-3 mb-0" id="carRuleNote"></p>
+              <details class="btn-details car-rules mt-2">
+                <summary>2026 gömrük qaydaları</summary>
+                <div class="car-rules-body">
+                  <h4>Gömrük rüsumu</h4>
+                  <div class="table-responsive">
+                    <table class="table table-sm car-rules-table">
+                      <thead><tr><th scope="col">Mühərrik</th><th scope="col" class="text-end">Yeni<span class="th-sub">1 ilədək</span></th><th scope="col" class="text-end">İşlənmiş<span class="th-sub">1 il və çox</span></th></tr></thead>
+                      <tbody>
+                        <tr><td>1500 sm³-dək</td><td class="text-end">0.40&nbsp;$/sm³</td><td class="text-end">0.70&nbsp;$/sm³</td></tr>
+                        <tr><td>1500 sm³-dən çox</td><td class="text-end">0.70&nbsp;$/sm³</td><td class="text-end">1.20&nbsp;$/sm³</td></tr>
+                        <tr><td>Elektrik</td><td class="text-end" colspan="2">3 ilədək — 0% · 3 ildən köhnə — gömrük dəyərinin 15%-i</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <h4>Aksiz <span class="fw-normal">(benzin, dizel, hibrid, plug-in hibrid)</span></h4>
+                  <div class="table-responsive">
+                    <table class="table table-sm car-rules-table">
+                      <thead><tr><th scope="col">Mühərrik</th><th scope="col" class="text-end">Aksiz</th></tr></thead>
+                      <tbody>
+                        <tr><td>2000 sm³-dək</td><td class="text-end">hər sm³ — 0.30 ₼</td></tr>
+                        <tr><td>2001–3000 sm³</td><td class="text-end">600 ₼ + 2000-dən yuxarı hər sm³ — 5 ₼</td></tr>
+                        <tr><td>3001–4000 sm³</td><td class="text-end">5 600 ₼ + 3000-dən yuxarı hər sm³ — 13 ₼<span class="td-sub">3 ildən köhnə: 15 ₼</span></td></tr>
+                        <tr><td>4001–5000 sm³</td><td class="text-end">18 600 ₼ + 4000-dən yuxarı hər sm³ — 35 ₼<span class="td-sub">3 ildən köhnə: 20 600 ₼ + 40 ₼</span></td></tr>
+                        <tr><td>5000 sm³-dən çox</td><td class="text-end">53 600 ₼ + 5000-dən yuxarı hər sm³ — 70 ₼<span class="td-sub">3 ildən köhnə: 60 600 ₼ + 80 ₼</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>7 ildən köhnə maşında aksiz benzin və hibrid üçün <b>×1.5</b>, dizel üçün <b>×2</b> artırılır. Bu əmsallar 2026-dan qüvvədədir; əvvəl 1.2 və 1.5 idi. Elektromobildən aksiz tutulmur.</p>
+                  <h4>ƏDV və digər ödənişlər</h4>
+                  <ul>
+                    <li>ƏDV = (gömrük dəyəri + rüsum + aksiz) × 18%. Hibrid və elektromobil üçün ƏDV güzəşti 1 yanvar 2026-da bitib, indi onlara da tətbiq olunur.</li>
+                    <li>Utilizasiya haqqı: 4–7 yaşlı maşına 400 ₼, 7 yaş və daha köhnəyə 700 ₼.</li>
+                    <li>Yaş il fərqi ilə hesablanır (cari il − buraxılış ili). Sərhəd yaşda gömrük dəqiq istehsal tarixinə baxır.</li>
+                    <li>Rüsum dollarla hesablanır və bəyannamə günü Mərkəzi Bankın məzənnəsi ilə manata çevrilir. Burada 1 $ = 1.70 ₼ götürülüb.</li>
+                    <li>MDB ölkələrində və Gürcüstanda istehsal olunmuş maşın CT-1 sertifikatı ilə gətirilirsə, rüsum tutulmur. ABŞ istehsalı maşınlara bu aid deyil.</li>
+                  </ul>
+                  <p class="car-rules-src">Mənbələr: <a href="https://taxes.gov.az/uploads/2026/buklet/1_20.pdf" target="_blank" rel="noopener">Vergi xidməti — aksizlər (2026)</a> · <a href="https://customs.gov.az/uploads/automobile/3/a091cb289fb720b8f8a5ff681b538a47.pdf" target="_blank" rel="noopener">DGK — ƏDV qaydası</a> · <a href="https://www.nk.gov.az/uploads/doc/docs/65ba27e5374a1.pdf" target="_blank" rel="noopener">NK qərarı №61 (utilizasiya)</a> · <a href="https://e.customs.gov.az/for-individuals/calculator" target="_blank" rel="noopener">Rəsmi gömrük kalkulyatoru</a></p>
+                </div>
+              </details>
+            </div>
+          </form>
+        </div>
+
+        <!-- Nəticə -->
+        <div class="col-lg-5">
+          <aside class="summary summary-receipt">
+            <table class="table summary-table mb-0">
+              <tbody id="carTable"></tbody>
+            </table>
+            <!-- Qəbz kimi: bölmələr yuxarıda, cəmi aşağıda -->
+            <div class="summary-head summary-sum">
+              <span class="summary-label">Ümumi xərc</span>
+              <div class="summary-total" id="carTotal">0.00 ₼</div>
+              <div class="summary-usd" id="carTotalUsd">$0.00</div>
+            </div>
+            <div class="summary-foot" id="carCif"></div>
+            <div class="summary-cta">
+              <a href="#compare" class="btn-soft" data-cmp-go="car">⚖️ Bakıdakı qiymətlə müqayisə et <span class="arr">→</span></a>
+              <a href="#carloan" class="btn-soft">🏦 Kreditlə alsam? <span class="arr">→</span></a>
+              <a href="#carcost" class="btn-soft">🚘 İllik xərci nə qədər? <span class="arr">→</span></a>
+            </div>
+          </aside>
+          <p class="disclaimer">Rəqəmlər təxminidir. Copart haqları ebayfeescalculator.com cədvəlinə (2024), gömrük ödənişləri 2026 qaydalarına əsaslanır. Dəqiq məbləğ üçün auksion və gömrük xidmətinə müraciət edin və ya <a href="https://e.customs.gov.az/for-individuals/calculator" target="_blank" rel="noopener">rəsmi gömrük kalkulyatorunda</a> yoxlayın. Məzənnə: 1 $ = 1.70 ₼.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= AVTOMOBİL XƏRCİ: avtokredit + illik saxlama xərci (limit.js, own.js) ================= -->
+    <!-- ================= AVTOKREDİT (limit.js) ================= -->
+    <section id="carloan" class="mb-5 tab-section">
+      <h2 class="section-title">Bu maşını kreditlə alsam?</h2>
+      <p class="lead-sm text-muted mb-3">Maşının qiymətini yazın — və ya əvvəlcə <a href="#car">Avtomobil gətirmək</a> tabında gətirmə xərcini hesablayın, yekun buraya avtomatik gəlir.</p>
+      <div class="row g-4">
+        <div class="col-lg-8 col-xl-7">
+          <!-- Kreditim: bu maşını avtokreditlə alsam? (limit.js) -->
+          <div class="panel car-loan" id="carLoan">
+            <h3 class="panel-title">🚗 Kreditim — bu maşını kreditlə alsam?</h3>
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="form-label small" for="clPrice">Maşının qiyməti <span class="text-muted">(Bakıda alırsınızsa yazın)</span></label>
+                <div class="input-group input-group-sm"><input id="clPrice" type="number" min="0" step="500" class="form-control" placeholder="boş — gətirmə xərci" inputmode="decimal"><span class="input-group-text">₼</span></div>
+                <div class="form-text" id="clPriceHint"></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="clSalary">Xalis maaş</label>
+                <div class="input-group input-group-sm"><input id="clSalary" type="number" min="0" step="50" value="1500" class="form-control" inputmode="decimal"><span class="input-group-text">₼</span></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="clDebt">Mövcud kredit ödənişi</label>
+                <div class="input-group input-group-sm"><input id="clDebt" type="number" min="0" step="10" value="0" class="form-control" inputmode="decimal"><span class="input-group-text">₼/ay</span></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="clDown">İlkin ödəniş</label>
+                <select id="clDown" class="form-select form-select-sm"><option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option></select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="clMonths">Müddət</label>
+                <select id="clMonths" class="form-select form-select-sm"><option value="24">24 ay</option><option value="36">36 ay</option><option value="48">48 ay</option><option value="60" selected>60 ay</option><option value="72">72 ay</option></select>
+              </div>
+            </div>
+            <div class="car-loan-out" id="clOut" aria-live="polite"></div>
+            <div class="table-responsive mt-2">
+              <table class="table table-sm bank-table mb-0 align-middle">
+                <thead><tr><th>Bank</th><th class="text-end">Faiz (min.)</th><th class="text-end">Aylıq</th><th class="text-end">Ümumi faiz</th></tr></thead>
+                <tbody id="clBanks"></tbody>
+              </table>
+            </div>
+            <a href="#limit" class="btn-soft mt-2" id="clMore">🧭 Gəlir, gecikmə və BOKT ilə ətraflı: Kredit limitim <span class="arr">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kredit · lizinq · nağd müqayisəsi (limit.js) -->
+      <form class="panel pay-cmp mt-4" id="pcForm" novalidate>
+        <h3 class="panel-title">⚖️ Kredit, lizinq, yoxsa nağd?</h3>
+        <p class="small text-muted">Qiymət, ilkin ödəniş və müddət yuxarıdakı “Kreditim” blokundan götürülür. Faizləri öz təklifinizə görə dəyişin.</p>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3"><label class="form-label small" for="pcLoanRate">Kredit faizi</label><div class="input-group input-group-sm"><input id="pcLoanRate" type="number" min="0" step="0.5" value="16" class="form-control"><span class="input-group-text">%</span></div></div>
+          <div class="col-6 col-md-3"><label class="form-label small" for="pcLoanFee">Kredit komissiyası</label><div class="input-group input-group-sm"><input id="pcLoanFee" type="number" min="0" step="0.5" value="1" class="form-control"><span class="input-group-text">%</span></div></div>
+          <div class="col-6 col-md-3"><label class="form-label small" for="pcLeaseRate">Lizinq faizi</label><div class="input-group input-group-sm"><input id="pcLeaseRate" type="number" min="0" step="0.5" value="19" class="form-control"><span class="input-group-text">%</span></div></div>
+          <div class="col-6 col-md-3"><label class="form-label small" for="pcLeaseFee">Lizinq komissiyası</label><div class="input-group input-group-sm"><input id="pcLeaseFee" type="number" min="0" step="0.5" value="1.5" class="form-control"><span class="input-group-text">%</span></div></div>
+          <div class="col-6 col-md-3"><label class="form-label small" for="pcDep">Depozit faizi</label><div class="input-group input-group-sm"><input id="pcDep" type="number" min="0" step="0.5" value="9" class="form-control"><span class="input-group-text">%</span></div><div class="form-text">Pulu maşına verməsəniz qazanardınız</div></div>
+        </div>
+        <div class="pc-cards" id="pcCards" aria-live="polite"></div>
+        <div id="pcNote"></div>
+        <p class="disclaimer mb-0">Təxmini müqayisə. Lizinqdə maşın müddət bitənə qədər lizinq şirkətinin adına olur; KASKO adətən həm kredit, həm lizinqdə məcburidir (hər üç variantda eyni olduğu üçün daxil edilməyib). “İtirilən depozit gəliri” — maşına verdiyiniz pulu depozitə qoysaydınız qazanacağınız faizdir.</p>
+      </form>
+    </section>
+
+    <section id="carcost" class="mb-5 tab-section">
+      <h2 class="section-title">Bu maşın ildə neçəyə başa gələcək?</h2>
+      <p class="lead-sm text-muted mb-3">Yanacaq, sığorta, vergi, servis və dəyər itkisi. Qiymət boş qalsa — <a href="#carloan">Avtokredit</a> və ya <a href="#car">Avtomobil gətirmək</a> tabındakı rəqəm götürülür.</p>
+      <div class="row g-4">
+        <div class="col-lg-8 col-xl-7">
+          <!-- Maşın saxlamağın illik xərci (own.js) -->
+          <form class="panel own" id="ownForm" novalidate>
+            <h3 class="panel-title">🧾 Bu maşın ildə neçəyə başa gələcək?</h3>
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="form-label small" for="ownPrice">Maşının qiyməti</label>
+                <div class="input-group input-group-sm"><input id="ownPrice" type="number" min="0" step="500" class="form-control" placeholder="boş — Kreditimdəki qiymət" inputmode="decimal"><span class="input-group-text">₼</span></div>
+                <div class="form-text" id="ownPriceHint"></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="ownFuel">Yanacaq</label>
+                <select id="ownFuel" class="form-select form-select-sm">
+                  <option value="ai92" selected>Benzin AI-92</option><option value="ai95">Benzin AI-95</option><option value="diesel">Dizel</option><option value="hybrid">Hibrid</option><option value="ev">Elektrik</option>
+                </select>
+              </div>
+              <div class="col-6" id="ownCcBox">
+                <label class="form-label small" for="ownCc">Mühərrik</label>
+                <div class="input-group input-group-sm"><input id="ownCc" type="number" min="0" step="100" value="1600" class="form-control" inputmode="numeric"><span class="input-group-text">sm³</span></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="ownAge">Maşının yaşı</label>
+                <div class="input-group input-group-sm"><input id="ownAge" type="number" min="0" max="40" value="3" class="form-control" inputmode="numeric"><span class="input-group-text">il</span></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small" for="ownKm">İllik yürüş</label>
+                <div class="input-group input-group-sm"><input id="ownKm" type="number" min="0" step="1000" value="15000" class="form-control" inputmode="numeric"><span class="input-group-text">km</span></div>
+              </div>
+            </div>
+            <details class="own-more mt-2">
+              <summary class="small">⚙️ Rəqəmləri dəqiqləşdirin (təxmini doldurulub)</summary>
+              <div class="row g-2 mt-1">
+                <div class="col-6"><label class="form-label small" for="ownUse">Sərfiyyat</label><div class="input-group input-group-sm"><input id="ownUse" type="number" min="0" step="0.1" class="form-control"><span class="input-group-text" id="ownUseUnit">l/100 km</span></div></div>
+                <div class="col-6"><label class="form-label small" for="ownFuelPrice">Yanacağın qiyməti</label><div class="input-group input-group-sm"><input id="ownFuelPrice" type="number" min="0" step="0.01" class="form-control"><span class="input-group-text" id="ownPriceUnit">₼/l</span></div></div>
+                <div class="col-6"><label class="form-label small" for="ownIns">İcbari sığorta</label><div class="input-group input-group-sm"><input id="ownIns" type="number" min="0" step="5" class="form-control"><span class="input-group-text">₼/il</span></div></div>
+                <div class="col-6"><label class="form-label small" for="ownTax">Vergi</label><div class="input-group input-group-sm"><input id="ownTax" type="number" min="0" step="1" class="form-control"><span class="input-group-text">₼/il</span></div></div>
+                <div class="col-6"><label class="form-label small" for="ownInspect">Texniki baxış</label><div class="input-group input-group-sm"><input id="ownInspect" type="number" min="0" step="1" value="15" class="form-control"><span class="input-group-text">₼/il</span></div></div>
+                <div class="col-6"><label class="form-label small" for="ownService">Servis və təmir</label><div class="input-group input-group-sm"><input id="ownService" type="number" min="0" step="50" class="form-control"><span class="input-group-text">₼/il</span></div></div>
+                <div class="col-6"><label class="form-label small" for="ownPark">Parkinq</label><div class="input-group input-group-sm"><input id="ownPark" type="number" min="0" step="5" value="0" class="form-control"><span class="input-group-text">₼/ay</span></div></div>
+                <div class="col-6 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="ownKasko"><label class="form-check-label small" for="ownKasko">KASKO (≈3%)</label></div></div>
+              </div>
+            </details>
+            <div class="own-sum">
+              <span class="summary-label">İllik ümumi xərc</span>
+              <div class="own-total" id="ownTotal">—</div>
+              <div class="small" id="ownMonthly"></div>
+              <div class="small text-muted" id="ownCash"></div>
+            </div>
+            <ul class="own-rows" id="ownRows"></ul>
+            <p class="disclaimer mb-0">Rəqəmlər təxminidir (2026): yanacaq qiyməti, sığorta və vergi dəyişə bilər — “Rəqəmləri dəqiqləşdirin” bölməsində öz məbləğlərinizi yazın. Dəyər itkisi cibdən çıxmır, amma satarkən itirdiyiniz puldur.</p>
+          </form>
+        </div>
+      </div>
+
+      <!-- Sərfiyyat müqayisəsi: benzin · dizel · hibrid · elektrik (own.js) -->
+      <form class="panel fuel-cmp mt-4" id="fcForm" novalidate>
+        <h3 class="panel-title">⛽ Sərfiyyat müqayisəsi — hansı daha sərfəlidir?</h3>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <label class="form-label small" for="fcKm">İllik yürüş</label>
+            <div class="input-group input-group-sm"><input id="fcKm" type="number" min="0" step="1000" value="15000" class="form-control" inputmode="numeric"><span class="input-group-text">km</span></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small" for="fcYears">Neçə il sürəcəksiniz?</label>
+            <div class="input-group input-group-sm"><input id="fcYears" type="number" min="1" max="20" value="5" class="form-control" inputmode="numeric"><span class="input-group-text">il</span></div>
+          </div>
+          <div class="col-12 col-md-6 d-flex align-items-end">
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="fcBuy" checked><label class="form-check-label small" for="fcBuy">Maşının qiymətini də hesaba qat (özünü neçə ilə çıxarır?)</label></div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table fuel-table mb-0 align-middle">
+            <thead><tr><th>Növ</th><th class="text-end">Maşının qiyməti, ₼</th><th class="text-end">Sərfiyyat /100 km</th><th class="text-end">Qiymət, ₼</th><th class="text-end">100 km</th><th class="text-end">İllik yanacaq</th><th class="text-end" id="fcTotHead">5 il cəmi</th></tr></thead>
+            <tbody id="fcRows"></tbody>
+          </table>
+        </div>
+        <div class="fc-verdict" id="fcVerdict" aria-live="polite"></div>
+        <p class="disclaimer mb-0">Standart rəqəmlər təxminidir: AI-92 1.10 ₼, AI-95 1.60 ₼, dizel 1.10 ₼, elektrik 0.11 ₼/kVt·s (ev şəbəkəsi; sürətli doldurma daha bahadır). Maşın qiymətləri nümunədir — öz variantlarınızı yazın. Cəmə yanacaq + servis (+ maşının qiyməti) daxildir.</p>
+      </form>
+
+      <!-- Satış dəyəri proqnozu (own.js) -->
+      <form class="panel mt-4" id="rsForm" novalidate>
+        <h3 class="panel-title mb-1">📉 Satış dəyəri proqnozu</h3>
+        <p class="small text-muted mb-3">Maşın bir neçə ildən sonra təxminən neçəyə satılar. Yanacaq növü və yaş yuxarıdakı formadan götürülür.</p>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6"><label class="form-label small" for="rsPrice">İndiki qiymət</label>
+            <div class="input-group input-group-sm"><input id="rsPrice" type="number" min="0" step="500" class="form-control" placeholder="avtomatik"><span class="input-group-text">₼</span></div>
+            <div class="form-text" id="rsPriceHint"></div></div>
+          <div class="col-sm-6"><label class="form-label small" for="rsYears">Neçə il sonra</label>
+            <div class="input-group input-group-sm"><input id="rsYears" type="number" min="1" max="15" value="5" class="form-control"><span class="input-group-text">il</span></div></div>
+        </div>
+        <div id="rsOut" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <!-- ================= TİCARƏT (TRADE): SƏHM, İSTİQRAZ — BROKER PLATFORMALARI (trade.js, data/trade.json) ================= -->
+    <section id="trade" class="mb-5 tab-section">
+      <h2 class="section-title">Ticarət: səhm və istiqraz alqı-satqısı</h2>
+
+      <!-- Canlı bazar: hər 1 saniyədən bir /api/quote-dan yenilənir (trade.js) -->
+      <div class="trade-market panel p-0 mb-4">
+        <div class="trade-market-head">
+          <div><strong class="trade-market-title">ABŞ bazarı</strong> <span class="trade-live" id="tradeLive"><i></i><span id="tradeLiveTxt">qoşulur…</span></span></div>
+          <div class="trade-search" role="search">
+            <input id="tradeSearch" type="search" class="trade-search-in" placeholder="Səhm axtar: Tesla, Apple, NVDA…" aria-label="Səhm axtar" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="tradeSearchList" aria-autocomplete="list">
+            <ul id="tradeSearchList" class="trade-search-list" role="listbox" hidden></ul>
+          </div>
+          <button type="button" class="trade-plat-btn" id="tradePlatBtn" aria-expanded="false" aria-controls="tradePlatforms">Harada alım? <span class="arr" aria-hidden="true">▾</span></button>
+          <div class="trade-market-sum" id="tradeSummary"></div>
+        </div>
+        <div id="tradePlatforms" class="trade-plats" hidden></div>
+        <div class="table-responsive">
+          <table class="table trade-table mb-0 align-middle">
+            <thead><tr><th scope="col">Səhm</th><th scope="col" class="text-end">Qiymət</th><th scope="col" class="text-end">Gün üzrə</th><th scope="col" class="trade-col-chart">Gün qrafiki</th><th scope="col"></th></tr></thead>
+            <tbody id="tradeMarket"></tbody>
+          </table>
+        </div>
+        <p class="trade-market-note">Qiymətlər Yahoo Finance-dən, gecikmiş ola bilər; bazar bağlı olanda dəyişmir. Yalnız məlumat üçündür.</p>
+      </div>
+
+      <!-- Şam qrafiki: cədvəldə səhmə klikləyəndə açılır (candles.js) -->
+      <div class="trade-chart panel p-0 mb-4" id="tradeChart" hidden>
+        <div class="trade-chart-head">
+          <div class="trade-chart-id"><strong id="tradeChartSym"></strong><span id="tradeChartPx"></span></div>
+          <div class="trade-ranges" role="group" aria-label="Dövr">
+            <button type="button" class="trade-range on" data-range="1d">1G</button>
+            <button type="button" class="trade-range" data-range="5d">5G</button>
+            <button type="button" class="trade-range" data-range="1mo">1A</button>
+            <button type="button" class="trade-range" data-range="6mo">6A</button>
+            <button type="button" class="trade-range" data-range="1y">1İ</button>
+          </div>
+          <div class="trade-chart-act">
+            <button type="button" class="trade-chart-btn" id="tradeChartCalc">Kalkulyatora götür</button>
+            <button type="button" class="trade-chart-btn" id="tradeChartClose" aria-label="Qrafiki bağla">×</button>
+          </div>
+        </div>
+        <div class="trade-chart-legend" id="tradeChartLegend" aria-live="off"></div>
+        <div class="trade-chart-pick" id="tradeChartPick" hidden></div>
+        <canvas id="tradeCanvas" class="trade-canvas" role="img" aria-label="Şam qrafiki: qiymət və həcm"></canvas>
+        <p class="trade-chart-err" id="tradeChartErr" hidden></p>
+        <div class="trade-chart-foot"><span id="tradeChartInfo"></span><span>Yahoo Finance · gecikmiş ola bilər · sıxıb sağa-sola çəkin, təkərlə yaxınlaşdırın, iki klik sıfırlayır; şama klik — ətraflı məlumat</span></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <form id="tradeForm" class="panel" novalidate>
+
+            <div class="panel-section">
+              <details class="btn-details trade-comm" id="tradeCommBox">
+                <summary><span class="step">1</span> Platforma və komissiya <span class="trade-comm-sum" id="tradeCommSum"></span></summary>
+                <div class="trade-comm-body">
+                <div class="row g-3 mt-0">
+                <div class="col-12">
+                  <label class="form-label" for="tradePlatform">Platforma</label>
+                  <select id="tradePlatform" class="form-select" aria-describedby="tradePlatformHint">
+                    <option value="">Öz komissiyamı yazıram</option>
+                  </select>
+                  <div class="form-text" id="tradePlatformHint">Platforma seçəndə onun komissiyası aşağıya yazılır</div>
+                </div>
+                <div class="col-sm-4">
+                  <label class="form-label" for="tradeComm">Komissiya</label>
+                  <div class="input-group">
+                    <input id="tradeComm" type="number" min="0" max="99" step="0.01" value="0.25" class="form-control" inputmode="decimal">
+                    <span class="input-group-text">%</span>
+                  </div>
+                  <div class="form-text">Hər alış və satışdan</div>
+                </div>
+                <div class="col-sm-4">
+                  <label class="form-label" for="tradeMin">Minimum komissiya</label>
+                  <div class="input-group">
+                    <input id="tradeMin" type="number" min="0" step="0.5" value="1" class="form-control" inputmode="decimal">
+                    <span class="input-group-text trade-sym">$</span>
+                  </div>
+                  <div class="form-text">Bir əməliyyat üçün</div>
+                </div>
+                <div class="col-sm-4">
+                  <label class="form-label" for="tradeFee">Digər xərclər</label>
+                  <div class="input-group">
+                    <input id="tradeFee" type="number" min="0" step="1" value="0" class="form-control" inputmode="decimal">
+                    <span class="input-group-text trade-sym">$</span>
+                  </div>
+                  <div class="form-text">Köçürmə, depozitar və s.</div>
+                </div>
+              </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">2</span> Əməliyyat</h3>
+              <div class="row g-3">
+                <div class="col-12">
+                  <span class="form-label d-block" id="tradeQuoteLabel">Canlı qiymət (ABŞ bazarı)</span>
+                  <div class="trade-chips" role="group" aria-labelledby="tradeQuoteLabel" id="tradeChips">
+                    <button type="button" class="trade-chip" data-sym="AAPL">Apple</button>
+                    <button type="button" class="trade-chip" data-sym="TSLA">Tesla</button>
+                    <button type="button" class="trade-chip" data-sym="MSFT">Microsoft</button>
+                    <button type="button" class="trade-chip" data-sym="NVDA">Nvidia</button>
+                    <button type="button" class="trade-chip" data-sym="AMZN">Amazon</button>
+                    <input id="tradeSym" type="text" maxlength="7" class="form-control form-control-sm trade-sym-in" placeholder="Simvol: GOOGL" aria-label="Başqa simvol" autocomplete="off" spellcheck="false">
+                  </div>
+                  <div class="form-text" id="tradeQuote" aria-live="polite">Seçəndə qiymət alış qiymətinə yazılır. Qiymətlər gecikmiş ola bilər.</div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="tradeCur">Valyuta</label>
+                  <select id="tradeCur" class="form-select">
+                    <option value="USD" selected>Dollar ($)</option>
+                    <option value="AZN">Manat (₼)</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="tradeQty">Say</label>
+                  <div class="input-group">
+                    <input id="tradeQty" type="number" min="1" step="1" value="10" class="form-control" inputmode="numeric">
+                    <span class="input-group-text">ədəd</span>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="tradeBuy">Alış qiyməti (1 ədəd)</label>
+                  <div class="input-group">
+                    <input id="tradeBuy" type="number" min="0" step="0.01" value="100" class="form-control" inputmode="decimal">
+                    <span class="input-group-text trade-sym">$</span>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="tradeSell">Satış qiyməti (1 ədəd)</label>
+                  <div class="input-group">
+                    <input id="tradeSell" type="number" min="0" step="0.01" value="115" class="form-control" inputmode="decimal">
+                    <span class="input-group-text trade-sym">$</span>
+                  </div>
+                  <div class="form-text">Hədəf və ya faktiki satış qiyməti</div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="tradeTax">Mənfəətdən vergi</label>
+                  <div class="input-group">
+                    <input id="tradeTax" type="number" min="0" max="100" step="1" value="0" class="form-control" inputmode="decimal" aria-describedby="tradeTaxHint">
+                    <span class="input-group-text">%</span>
+                  </div>
+                  <div class="form-text" id="tradeTaxHint">Vergi qaydasını öz vəziyyətinizə görə dəqiqləşdirin</div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="col-lg-5">
+          <aside class="summary" aria-live="polite">
+            <div class="summary-head">
+              <span class="summary-label">Xalis mənfəət</span>
+              <div class="summary-total" id="tradeNet">—</div>
+              <div class="summary-usd" id="tradeNetNote"></div>
+            </div>
+            <div class="imp-sale" id="tradeEven"></div>
+            <table class="table summary-table mb-0">
+              <tbody id="tradeTable"></tbody>
+            </table>
+            <div class="summary-foot" id="tradeFoot"></div>
+          </aside>
+        </div>
+      </div>
+
+      <p class="disclaimer">Hesab təxminidir və investisiya məsləhəti deyil. Platforma kartlarındakı məlumat açıq mənbələrdən götürülüb və dəyişə bilər; keçidlər platformaların öz saytlarına aparır, saytımız onların xidmətini satmır. Komissiya, vergi və qorunma şərtlərini əməliyyatdan əvvəl platformada və ya brokerlə dəqiqləşdirin. 1&nbsp;$&nbsp;=&nbsp;1.70&nbsp;₼.</p>
+    </section>
+
+    <!-- ================= MAL GƏTİRMƏK: İDXAL VƏ SATIŞ QİYMƏTİ (import.js) ================= -->
+    <section id="import" class="mb-5 tab-section">
+      <h2 class="section-title">Mal gətirmək: tam dəyər və satış qiyməti</h2>
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <form id="impForm" class="panel" novalidate>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">1</span> Mal</h3>
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label" for="impName">Məhsulun adı <span class="text-muted small">(istəyə görə)</span></label>
+                  <input id="impName" type="text" maxlength="60" class="form-control" placeholder="Məs: telefon qabı">
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="impPrice">Alış qiyməti (1 ədəd)</label>
+                  <div class="input-group">
+                    <input id="impPrice" type="number" min="0" step="0.01" value="12" class="form-control" inputmode="decimal">
+                    <select id="impPriceCur" class="form-select cur-sel" aria-label="Alış qiymətinin valyutası"><option value="USD" selected>$</option><option value="EUR">€</option><option value="AZN">₼</option></select>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="impQty">Miqdar</label>
+                  <div class="input-group">
+                    <input id="impQty" type="number" min="1" step="1" value="200" class="form-control" inputmode="numeric">
+                    <span class="input-group-text">ədəd</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">2</span> Daşınma və sığorta</h3>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="impFreight">Daşınma (bütün partiya)</label>
+                  <div class="input-group">
+                    <input id="impFreight" type="number" min="0" step="10" value="400" class="form-control" inputmode="decimal">
+                    <select id="impFreightCur" class="form-select cur-sel" aria-label="Daşınmanın valyutası"><option value="USD" selected>$</option><option value="EUR">€</option><option value="AZN">₼</option></select>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="impIns">Sığorta</label>
+                  <div class="input-group">
+                    <input id="impIns" type="number" min="0" step="0.1" value="0.5" class="form-control" inputmode="decimal" aria-describedby="impInsHint">
+                    <span class="input-group-text">%</span>
+                  </div>
+                  <div class="form-text" id="impInsHint">Malın dəyərindən; sığortasızsa 0 yazın</div>
+                </div>
+                <div class="col-sm-6" id="impEurBox" hidden>
+                  <label class="form-label" for="impEur">Avro məzənnəsi</label>
+                  <div class="input-group">
+                    <span class="input-group-text">1 € =</span>
+                    <input id="impEur" type="number" min="0" step="0.0001" class="form-control" inputmode="decimal" aria-describedby="impEurHint">
+                    <span class="input-group-text">₼</span>
+                  </div>
+                  <div class="form-text" id="impEurHint">Bankların orta satış məzənnəsi yüklənir…</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">3</span> Gömrük və vergi</h3>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="impDuty">Gömrük rüsumu</label>
+                  <div class="input-group">
+                    <input id="impDuty" type="number" min="0" step="0.5" value="0" class="form-control" inputmode="decimal" aria-describedby="impDutyHint">
+                    <span class="input-group-text">%</span>
+                  </div>
+                  <div class="form-text" id="impDutyHint">Malın HS koduna görə dəyişir — gömrük tarifindən yoxlayın</div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="impOther">Broker, aformit və digər</label>
+                  <div class="input-group">
+                    <input id="impOther" type="number" min="0" step="10" value="150" class="form-control" inputmode="decimal">
+                    <span class="input-group-text">₼</span>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="impVat">İdxal ƏDV-si (18%)</label>
+                  <select id="impVat" class="form-select">
+                    <option value="cost" selected>Xərcə daxildir — ƏDV ödəyicisi deyiləm</option>
+                    <option value="back">Əvəzləşdirilir — ƏDV ödəyicisiyəm</option>
+                  </select>
+                </div>
+              </div>
+              <details class="btn-details car-rules mt-3">
+                <summary>Necə hesablanır?</summary>
+                <div class="car-rules-body">
+                  <ul>
+                    <li><b>Gömrük dəyəri (CIF)</b> = malın dəyəri + daşınma + sığorta.</li>
+                    <li><b>Gömrük rüsumu</b> = CIF × rüsum faizi.</li>
+                    <li><b>İdxal ƏDV-si</b> = (CIF + rüsum) × 18%. ƏDV ödəyicisi bu məbləği gömrükdə ödəyir, sonra əvəzləşdirir — ona görə maya dəyərinə daxil edilmir.</li>
+                    <li><b>Tam dəyər</b> = CIF + rüsum + ƏDV (əvəzləşdirilmirsə) + broker və digər xərclər.</li>
+                    <li><b>Satış qiyməti</b> = 1 ədədin tam dəyəri ÷ (1 − marja). Marja 30% — satış qiymətinin 30%-i mənfəətdir.</li>
+                  </ul>
+                  <p class="mb-0">Aksiz, lisenziya və sertifikat tələb edən mallar ayrıca hesablanmır.</p>
+                </div>
+              </details>
+            </div>
+
+            <div class="panel-section">
+              <h3 class="panel-title"><span class="step">4</span> Satış</h3>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="impMargin">İstədiyiniz marja</label>
+                  <div class="input-group">
+                    <input id="impMargin" type="number" min="0" max="99" step="1" value="30" class="form-control" inputmode="decimal" aria-describedby="impMarginHint">
+                    <span class="input-group-text">%</span>
+                  </div>
+                  <div class="form-text" id="impMarginHint">Satış qiymətinin neçə faizi mənfəət olsun</div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="col-lg-5">
+          <aside class="summary" aria-live="polite">
+            <div class="summary-head">
+              <span class="summary-label" id="impHeadLabel">Anbara çatanda · 1 ədəd</span>
+              <div class="summary-total" id="impUnit">—</div>
+              <div class="summary-usd" id="impUnitNote"></div>
+            </div>
+            <div class="imp-sale" id="impSale"></div>
+            <table class="table summary-table mb-0">
+              <tbody id="impTable"></tbody>
+            </table>
+            <div class="summary-foot" id="impFoot"></div>
+          </aside>
+          <p class="disclaimer">Rəqəmlər təxminidir. Gömrük rüsumu malın HS koduna görə dəyişir; dəqiq hesab üçün gömrük brokeri ilə dəqiqləşdirin. ƏDV 18%, məzənnə 1 $ = 1.70 ₼; avro üçün bankların orta satış məzənnəsi götürülür.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= KARGO: XARİCDƏN BAĞLAMA — ŞİRKƏTLƏRİN MÜQAYİSƏSİ (cargo.js, data/cargo.json) ================= -->
+    <section id="cargo" class="mb-5 tab-section">
+      <h2 class="section-title">Kargo: bağlamanı hansı şirkət ucuz gətirir?</h2>
+
+      <form id="cargoForm" class="panel cargo-form" novalidate>
+        <div class="cargo-field">
+          <span class="form-label d-block" id="cargoCountryLabel">Hansı ölkədən gətirirsiniz?</span>
+          <div class="cargo-chips" id="cargoCountries" role="radiogroup" aria-labelledby="cargoCountryLabel"></div>
+        </div>
+        <div class="cargo-field">
+          <span class="form-label d-block" id="cargoKindLabel">Malın növü</span>
+          <div class="cargo-chips" id="cargoKind" role="radiogroup" aria-labelledby="cargoKindLabel">
+            <button type="button" role="radio" data-k="std">📦 Adi mal</button>
+            <button type="button" role="radio" data-k="special">⚠️ Təhlükəli / xüsusi mal</button>
+          </div>
+          <div class="form-text">Təhlükəli mal: batareya və akkumulyator, maye, ətir, kosmetika, aerozol, maqnit. Bunlar üçün şirkətlər ayrıca tarif tətbiq edir.</div>
+        </div>
+        <div class="cargo-field">
+          <label class="form-label" for="cargoWeight">Bağlamanın çəkisi</label>
+          <div class="cargo-weight">
+            <div class="input-group">
+              <input id="cargoWeight" type="number" min="0.001" step="0.1" value="1" class="form-control" inputmode="decimal">
+              <span class="input-group-text">kq</span>
+            </div>
+            <div class="cargo-quick" aria-label="Tez seçim">
+              <button type="button" data-w="0.5">0.5 kq</button><button type="button" data-w="1">1 kq</button><button type="button" data-w="2">2 kq</button><button type="button" data-w="5">5 kq</button><button type="button" data-w="10">10 kq</button>
+            </div>
+          </div>
+          <div class="cargo-slider">
+            <input id="cargoRange" type="range" min="0" max="1000" step="1" value="63" aria-label="Çəkini sürüşdürərək seçin (0–50 kq)">
+            <div class="cargo-ticks" id="cargoTicks" aria-hidden="true"></div>
+          </div>
+          <div class="form-text">Qutu ilə birlikdə çəki. Böyük, yüngül qutuda şirkət ölçüyə görə “həcm çəkisi” hesablaya bilər.</div>
+        </div>
+      </form>
+
+      <div class="panel p-0 cargo-results">
+        <div class="cargo-results-head"><strong id="cargoTitle">Təkliflər</strong><span id="cargoCount" class="small text-muted"></span></div>
+        <ol class="cargo-list" id="cargoList" aria-live="polite"></ol>
+        <p class="cargo-missing" id="cargoMissing"></p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-4 mb-2">
+        <h3 class="panel-title mb-0">Bütün ölkələr üzrə ən ucuz</h3>
+        <span class="small text-muted" id="cargoAllWeight"></span>
+      </div>
+      <div class="panel p-0 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table cargo-table mb-0 align-middle">
+            <thead><tr><th scope="col">Ölkə</th><th scope="col">Ən ucuz şirkət</th><th scope="col" class="text-end">Qiymət</th><th scope="col" class="text-end">Şirkət sayı</th></tr></thead>
+            <tbody id="cargoAll"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="panel-title mt-4 mb-2">Digər kargo xidmətləri</h3>
+      <div id="cargoOthers" class="cargo-others"></div>
+      <p class="disclaimer">Qiymətlər şirkətlərin rəsmi saytlarındakı tariflərdən götürülüb (<span id="cargoUpdated"></span>), Bakı filialında təhvil üçündür və dəyişə bilər. Dollarla olan tariflər 1 $ = 1.70 ₼ ilə çevrilib. Gömrük, bölgələrə çatdırılma və həcm çəkisi daxil deyil. Dəqiq məbləği şirkətin öz kalkulyatorunda yoxlayın. Saytımız kargo xidməti satmır, yalnız rəsmi saytlara yönləndirir.</p>
+    </section>
+
+    <!-- ================= KREDİT KALKULYATORU ================= -->
+    <section id="loan" class="mb-5 tab-section">
+      <h2 class="section-title">Kredit kalkulyatoru</h2>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <form id="loanForm" class="panel" novalidate>
+            <div class="mb-3">
+              <label class="form-label" for="loanAmount">Kredit məbləği</label>
+              <div class="input-group">
+                <input id="loanAmount" type="number" min="0" step="100" value="30000" class="form-control" required>
+                <span class="input-group-text">₼</span>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="loanMonths">Kreditin müddəti</label>
+              <div class="input-group">
+                <input id="loanMonths" type="number" min="1" max="600" value="18" class="form-control" required>
+                <span class="input-group-text">ay</span>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="loanRate">Faiz dərəcəsi (illik)</label>
+              <div class="input-group">
+                <input id="loanRate" type="number" min="0" step="0.1" value="12.5" class="form-control" required>
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="mb-3">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="loanType" id="loanAnnuity" value="annuity" checked>
+                <label class="form-check-label" for="loanAnnuity">Annuitet ödənişlər <span class="text-muted small">(hər ay eyni məbləğ)</span></label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="loanType" id="loanDiff" value="diff">
+                <label class="form-check-label" for="loanDiff">Fərqli ödənişlər <span class="text-muted small">(azalan ödəniş)</span></label>
+              </div>
+            </div>
+            <div class="form-check form-switch mb-3">
+              <input id="loanNewWin" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="loanNewWin">Yeni pəncərədə hesablama</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100">Hesabla</button>
+            <div id="loanError" class="text-danger small mt-2"></div>
+          </form>
+        </div>
+
+        <div class="col-lg-7">
+          <aside class="summary">
+            <div class="summary-head">
+              <div class="loan-bank" id="loanBank" hidden></div><!-- seçilmiş bank (loan.js) -->
+              <span class="summary-label">Aylıq ödəniş</span>
+              <div class="summary-total" id="loanMonthly">—</div>
+              <div class="summary-usd" id="loanMonthlyNote"></div>
+            </div>
+            <div class="row g-0 text-center loan-stats">
+              <div class="col-4"><small>Kredit</small><strong id="loanStatPrincipal">—</strong></div>
+              <div class="col-4"><small>Faiz cəmi</small><strong id="loanStatInterest">—</strong></div>
+              <div class="col-4"><small>Ümumi ödəniş</small><strong id="loanStatTotal">—</strong></div>
+            </div>
+            <div class="loan-interest" id="loanInterestBar"></div>
+            <details class="btn-details loan-sched-toggle">
+              <summary>Aylıq ödəniş cədvəli</summary>
+              <div class="loan-schedule">
+                <table class="table table-sm summary-table mb-0">
+                  <thead><tr><th>Ay</th><th class="text-end">Ödəniş</th><th class="text-end">Əsas borc</th><th class="text-end">Faiz</th><th class="text-end">Qalıq</th></tr></thead>
+                  <tbody id="loanTable"></tbody>
+                </table>
+              </div>
+            </details>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Banklar üzrə ümumi faiz müqayisəsi -->
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-4 mb-2">
+        <h3 class="panel-title mb-0">Bu kredit hansı bankda nə qədər faiz ödətdirər?</h3>
+        <span class="small text-muted" id="loanBanksInfo"></span>
+      </div>
+      <div class="panel p-0 overflow-hidden">
+        <div class="table-responsive bank-scroll">
+          <table class="table bank-table mb-0 align-middle">
+            <thead><tr><th>Bank</th><th class="text-end">Faiz</th><th class="text-end">Aylıq ödəniş</th><th class="text-end">Ümumi faiz</th><th class="text-end">Ümumi ödəniş</th><th></th></tr></thead>
+            <tbody id="loanBanks"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="disclaimer">Bankların elan etdiyi <b>minimal</b> illik faizlə hesablanır (banco.az, gündəlik yenilənir) — yalnız nağd/istehlak kreditləri. Real faiz və komissiyalar müştəriyə görə dəyişir. Məbləğ bankın limitindən çoxdursa, sətir boz göstərilir.</p>
+    </section>
+
+    <!-- ================= KREDİT LİMİTİM (maaş + gəlir + mövcud kreditlər → təxmini aralıq) ================= -->
+    <section id="limit" class="mb-5 tab-section">
+      <h2 class="section-title">Mənə nə qədər kredit verilə bilər?</h2>
+      <p class="lead-sm text-muted mb-3">Maaşınızı, gəlirlərinizi və mövcud kreditlərinizi yazın — Mərkəzi Bankın borc yükü qaydasına əsasən <b>təxmini aralıq</b> göstərək. Məlumatlarınız heç yerə göndərilmir.</p>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <form id="limForm" class="panel" novalidate>
+            <h3 class="panel-title">💼 Gəlirlər</h3>
+            <div class="mb-3">
+              <label class="form-label" for="limSalary">Xalis (əlinizə çatan) aylıq maaş</label>
+              <div class="input-group"><input id="limSalary" type="number" min="0" step="50" value="1500" class="form-control" inputmode="decimal"><span class="input-group-text">₼</span></div>
+              <div class="form-text">Gross bilirsiniz? <a href="#salary">Əmək haqqı tabında</a> xalisə çevirin.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="limOther">Digər rəsmi gəlir <span class="text-muted small">(ikinci iş, kirayə, pensiya)</span></label>
+              <div class="input-group"><input id="limOther" type="number" min="0" step="50" value="0" class="form-control" inputmode="decimal"><span class="input-group-text">₼/ay</span></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="limInformal">Qeyri-rəsmi gəlir</label>
+              <div class="input-group"><input id="limInformal" type="number" min="0" step="50" value="0" class="form-control" inputmode="decimal"><span class="input-group-text">₼/ay</span></div>
+              <div class="form-text">Banklar adətən saymır — yalnız optimist hesabda yarısı nəzərə alınır.</div>
+            </div>
+
+            <h3 class="panel-title mt-4">💳 Mövcud kreditlər</h3>
+            <div id="limDebts" class="lim-debts"></div>
+            <button type="button" id="limAddDebt" class="btn btn-sm btn-outline-primary">+ Kredit əlavə et</button>
+            <div class="form-text">Bütün bank və BOKT kreditləri, kredit kartının aylıq minimum ödənişi daxil.</div>
+
+            <h3 class="panel-title mt-4">⚙️ Yeni kredit</h3>
+            <p class="small mb-3"><a href="#carloan">🚗 Avtokredit lazımdır? “Avtokredit” tabına keçin →</a></p>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label" for="limMonths">Müddət</label>
+                <select id="limMonths" class="form-select">
+                  <option value="12">12 ay</option><option value="24">24 ay</option><option value="36" selected>36 ay</option><option value="48">48 ay</option><option value="60">60 ay</option><option value="72">72 ay</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="limHistory">Əvvəl kredit götürmüsünüz?</label>
+                <select id="limHistory" class="form-select">
+                  <option value="yes" selected>Bəli</option><option value="none">Xeyr, ilk kreditimdir</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="limLate">Ödənişdə gecikmə olubmu?</label>
+                <select id="limLate" class="form-select">
+                  <option value="no" selected>Olmayıb</option><option value="short">Olub, 30 günədək</option><option value="long">Olub, 30 gündən çox</option><option value="now">Hazırda gecikmə var</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="limBokt">BOKT-da kredit olubmu?</label>
+                <select id="limBokt" class="form-select">
+                  <option value="no" selected>Olmayıb</option><option value="closed">Olub, bağlanıb</option><option value="active">Hazırda var</option>
+                </select>
+                <div class="form-text">Bank olmayan kredit təşkilatı (onlayn/mikrokredit).</div>
+              </div>
+            </div>
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" id="limPayroll" checked>
+              <label class="form-check-label" for="limPayroll">Maaşım bank kartına rəsmi köçürülür</label>
+            </div>
+          </form>
+        </div>
+
+        <div class="col-lg-7">
+          <aside class="summary lim-summary" aria-live="polite">
+            <div class="summary-head">
+              <span class="summary-label">Yeni kredit üçün təxmini aylıq ödəniş imkanı</span>
+              <div class="summary-total" id="limPay">—</div>
+              <span class="summary-label mt-2 d-block">Təxmini kredit məbləği</span>
+              <div class="lim-amount" id="limAmount">—</div>
+              <div class="summary-usd" id="limLikely"></div>
+            </div>
+            <div class="lim-meter-wrap">
+              <div class="d-flex justify-content-between small mb-1"><span>Hazırkı borc yükünüz</span><strong id="limDtiNow">—</strong></div>
+              <div class="lim-meter" id="limMeter" role="img" aria-label="Borc yükü şkalası">
+                <div class="lim-fill" id="limFill"></div>
+                <span class="lim-mark m45" title="45%"></span><span class="lim-mark m70" title="70%"></span>
+              </div>
+              <div class="d-flex justify-content-between small text-muted mt-1"><span>0%</span><span class="lim-l45">45% — normal hədd</span><span>70% — qadağa</span></div>
+            </div>
+            <div class="lim-status" id="limStatus"></div>
+            <div class="lim-why small" id="limWhy"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-4 mb-2">
+        <h3 class="panel-title mb-0">Banklar üzrə təxmini maksimum</h3>
+        <span class="small text-muted">Bankın elan etdiyi minimal faiz və limitlə</span>
+      </div>
+      <div class="panel p-0 overflow-hidden">
+        <div class="table-responsive bank-scroll">
+          <table class="table bank-table mb-0 align-middle">
+            <thead><tr><th>Bank</th><th class="text-end">Faiz (min.)</th><th class="text-end">Bank limiti</th><th class="text-end">Sizə təxmini</th><th></th></tr></thead>
+            <tbody id="limBanks"><tr><td colspan="5" class="text-muted">Yüklənir…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="disclaimer">Hesablama Mərkəzi Bankın borc/gəlir qaydasına əsaslanır: bütün kreditlər üzrə aylıq ödəniş xalis gəlirin <b>45%</b>-ni keçdikdə kredit əlavə riskli sayılır, <b>70%</b>-dən çox olduqda istehlak krediti verilmir. Nəticə təxminidir: real qərarı bank Kredit Bürosu məlumatı, iş stajı və daxili skorinqə görə verir. Komissiya və sığorta daxil deyil.</p>
+    </section>
+
+    <!-- ================= BANKLAR ================= -->
+    <section id="banks" class="mb-5 tab-section">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <h2 class="section-title mb-0">Banklar</h2>
+        <span class="updated-badge" id="bankUpdated"></span>
+      </div>
+
+      <div class="panel mb-3 bank-toolbar">
+        <ul class="nav nav-pills bank-pills mb-3" role="tablist">
+          <li class="nav-item"><button type="button" class="nav-link" data-view="fx">Valyuta alış / satış</button></li>
+          <li class="nav-item"><button type="button" class="nav-link active" data-view="loans">Kreditlər</button></li>
+          <li class="nav-item"><button type="button" class="nav-link" data-view="deposits">Depozitlər</button></li>
+          <li class="nav-item"><button type="button" class="nav-link" data-view="list">Bütün banklar</button></li>
+        </ul>
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-xl-4">
+            <div class="search-box">
+              <span class="search-ico" aria-hidden="true">⌕</span>
+              <input id="bankSearch" type="search" class="form-control" placeholder="Bank və ya kredit adı ilə axtar..." aria-label="Axtar">
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-3" id="bankFilterWrap"></div>
+          <div class="col-sm-6 col-xl-3">
+            <select id="bankSort" class="form-select" aria-label="Sıralama"></select>
+          </div>
+          <div class="col-12 col-xl-2 text-xl-end small text-muted" id="bankCount"></div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3" id="bankStats"></div>
+
+      <div class="panel p-0 overflow-hidden" id="bankTableWrap">
+        <div class="table-responsive bank-scroll">
+          <table class="table bank-table mb-0 align-middle">
+            <thead id="bankHead"></thead>
+            <tbody id="bankBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="row g-3 d-none" id="bankList"></div>
+
+      <p class="disclaimer" id="bankNote"></p>
+    </section>
+
+    <!-- ================= MÜQAYİSƏ ================= -->
+    <section id="compare" class="mb-5 tab-section">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <h2 class="section-title mb-0">Müqayisə</h2>
+        <span class="updated-badge" id="cmpUpdated"></span>
+      </div>
+
+      <ul class="nav nav-pills bank-pills mb-3" id="cmpPills" role="tablist" aria-label="Müqayisə növü">
+        <li class="nav-item" role="presentation"><button type="button" class="nav-link active" role="tab" aria-selected="true" aria-controls="cmpBanksView" data-cmp="banks">🏦 Bank vs bank</button></li>
+        <li class="nav-item" role="presentation"><button type="button" class="nav-link" role="tab" aria-selected="false" aria-controls="cmpSalaryView" data-cmp="salary">💼 Maaş: sektor və illər</button></li>
+        <li class="nav-item" role="presentation"><button type="button" class="nav-link" role="tab" aria-selected="false" aria-controls="cmpCarView" data-cmp="car">🚗 Gətirmək vs Bakıda almaq</button></li>
+      </ul>
+
+      <!-- 1. Bank vs bank: bank seçimi → qısa nəticə → hər iş üçün sıralı kart → ətraflı cədvəl -->
+      <div id="cmpBanksView" role="tabpanel">
+        <form id="cmpForm" novalidate>
+          <div class="panel mb-3">
+            <h3 class="panel-title cmp-step">Hansı bankları müqayisə edək?</h3>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label" for="cmpB1">1-ci bank</label>
+                <select id="cmpB1" class="form-select"></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="cmpB2">2-ci bank</label>
+                <select id="cmpB2" class="form-select"></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="cmpB3">3-cü bank <span class="text-muted small">— istəyə görə</span></label>
+                <select id="cmpB3" class="form-select"></select>
+              </div>
+            </div>
+            <p class="cmp-pick-note"><a href="#loan">Kredit</a> və <a href="#deposit">Depozit</a> tablarındakı “＋ Müqayisə” düyməsi ilə də bank əlavə edə bilərsiniz.</p>
+          </div>
+
+          <div id="cmpSummary"></div>
+
+          <div class="cmp-grid" id="cmpGrid">
+            <section class="cmp-box" aria-labelledby="cmpLoanTitle">
+              <h3 class="cmp-box-title" id="cmpLoanTitle">Kredit</h3>
+              <div class="cmp-box-inputs">
+                <div>
+                  <label class="cmp-in-label" for="cmpLoan">Məbləğ</label>
+                  <div class="input-group"><input id="cmpLoan" type="number" min="0" step="500" value="10000" class="form-control" inputmode="decimal"><span class="input-group-text">₼</span></div>
+                </div>
+                <div class="cmp-in-short">
+                  <label class="cmp-in-label" for="cmpMonths">Müddət</label>
+                  <div class="input-group"><input id="cmpMonths" type="number" min="1" max="120" value="24" class="form-control" inputmode="numeric"><span class="input-group-text">ay</span></div>
+                </div>
+              </div>
+              <div class="cmp-out" id="cmpLoanOut"></div>
+            </section>
+
+            <section class="cmp-box" aria-labelledby="cmpDepTitle">
+              <h3 class="cmp-box-title" id="cmpDepTitle">Depozit <span>· 1 il</span></h3>
+              <div class="cmp-box-inputs">
+                <div>
+                  <label class="cmp-in-label" for="cmpDep">Məbləğ</label>
+                  <div class="input-group">
+                    <input id="cmpDep" type="number" min="0" step="500" value="10000" class="form-control" inputmode="decimal">
+                    <select id="cmpDepCur" class="form-select cur-sel" aria-label="Depozit valyutası"><option value="AZN" selected>₼</option><option value="USD">$</option></select>
+                  </div>
+                </div>
+              </div>
+              <div class="cmp-out" id="cmpDepOut"></div>
+            </section>
+
+            <section class="cmp-box cmp-box-wide" aria-labelledby="cmpFxTitle">
+              <h3 class="cmp-box-title" id="cmpFxTitle">Valyuta <span>· nağd məzənnə</span></h3>
+              <div class="cmp-box-inputs">
+                <div>
+                  <label class="cmp-in-label" for="cmpFx">Məbləğ</label>
+                  <div class="input-group">
+                    <input id="cmpFx" type="number" min="0" step="100" value="1000" class="form-control" inputmode="decimal">
+                    <select id="cmpFxCur" class="form-select cur-sel" aria-label="Valyuta"><option value="USD" selected>$</option><option value="EUR">€</option></select>
+                  </div>
+                </div>
+              </div>
+              <div class="cmp-fx">
+                <div class="cmp-out" id="cmpFxBuyOut"></div>
+                <div class="cmp-out" id="cmpFxSellOut"></div>
+              </div>
+            </section>
+          </div>
+        </form>
+
+        <details class="btn-details cmp-details" id="cmpDetails">
+          <summary>Ətraflı cədvəl — bütün göstəricilər yan-yana</summary>
+          <div class="cmp-details-body">
+            <div class="cmp-swipe d-md-none" id="cmpSwipe" aria-hidden="true">Digər banklar üçün cədvəli sola sürüşdürün <span>→</span></div>
+            <div class="panel p-0 overflow-hidden" id="cmpTableWrap">
+              <div class="table-responsive">
+                <table class="table bank-table cmp-table mb-0">
+                  <thead id="cmpHead"></thead>
+                  <tbody id="cmpBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <p class="cmp-details-note">✓ — seçdiyiniz banklar arasında ən sərfəlisi. “Bütün banklarda” — bu göstəricidə bütün banklar arasındakı yeri. “Bazarda ən yaxşı” — banco.az-dakı bütün banklar arasında ən sərfəli təklif.</p>
+          </div>
+        </details>
+        <p class="disclaimer">Kredit: hər bankın nağd / istehlak kreditlərindən məbləğə uyğun ən aşağı minimal faiz götürülür (təminatlı, lombard və xüsusi proqramlar daxil deyil), annuitet ödənişlə; real faiz müştəriyə görə yüksək ola bilər. Depozit: 1 illik əmanət, faiz gəlirindən 10% vergi (manat depozitlərində aylıq 200 ₼-dək faiz gəliri azad). Valyuta: bankların nağd məzənnələri. Mənbə: banco.az. Dəqiq şərtlər üçün bankın saytına baxın.</p>
+      </div>
+
+      <!-- 2. Maaş: sektor və illər -->
+      <div id="cmpSalaryView" class="d-none" role="tabpanel">
+        <form id="cmpSalForm" class="panel mb-3" novalidate>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label" for="cmpSal" id="cmpSalLabel">Bu il (2026) əlinizə çatan maaş</label>
+              <div class="input-group"><input id="cmpSal" type="number" min="0" step="10" value="1500" class="form-control form-control-lg"><span class="input-group-text">₼</span></div>
+            </div>
+            <div class="col-sm-6 col-md-4">
+              <span class="form-label d-block" id="cmpSalModeLabel">Yazdığınız məbləğ</span>
+              <div class="seg" role="radiogroup" aria-labelledby="cmpSalModeLabel">
+                <input type="radio" class="btn-check" name="cmpSalMode" id="cmpSalNet" value="net" checked>
+                <label class="btn" for="cmpSalNet">Net (əlinizə)</label>
+                <input type="radio" class="btn-check" name="cmpSalMode" id="cmpSalGross" value="gross">
+                <label class="btn" for="cmpSalGross">Gross</label>
+              </div>
+            </div>
+            <div class="col-sm-6 col-md-4">
+              <label class="form-label" for="cmpSalSector">İndi harada işləyirsiniz?</label>
+              <select id="cmpSalSector" class="form-select">
+                <option value="private">Özəl şirkət (neft-qaz deyil)</option>
+                <option value="state">Dövlət qurumu və ya neft-qaz</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch mb-0">
+                <input id="cmpSalMain" class="form-check-input" type="checkbox" checked>
+                <label class="form-check-label" for="cmpSalMain">Əsas iş yeri (2 500 ₼-dək maaşda 200 ₼ vergidən azaddır)</label>
+              </div>
+            </div>
+          </div>
+        </form>
+        <div class="row g-3 mb-3" id="cmpSalStats"></div>
+        <div class="panel p-0 overflow-hidden">
+          <div class="table-responsive">
+            <table class="table bank-table cmp-sal-table mb-0 align-middle">
+              <thead><tr><th>Ssenari</th><th class="text-end">Əlinizə (net)</th><th class="text-end">Gəlir vergisi</th><th class="text-end">Pensiyaya, ayda</th><th class="text-end">Fərq, ayda</th><th class="text-end">Fərq, ildə</th></tr></thead>
+              <tbody id="cmpSalBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="disclaimer">Müqavilədəki (gross) maaşın dəyişmədiyi fərz edilir. Özəl (qeyri-neft) sektorda 2 500 ₼-dək gəlirə vergi 2026-da 3%, 2027-də 5%, 2028-də 7%-dir. Dövlət və neft-qaz sektorunda dərəcələr illər üzrə dəyişmir. “Pensiyaya” — sizin və işəgötürənin DSMF payının cəmi. Mənbə: taxes.gov.az (2026). <a href="#salary">Ətraflı maaş hesabı →</a></p>
+      </div>
+
+      <!-- 3. Avtomobil: gətirmək vs Bakıda almaq -->
+      <div id="cmpCarView" class="d-none" role="tabpanel">
+        <form id="cmpCarForm" class="panel mb-3" novalidate>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+              <label class="form-label" for="cmpLocal">Bakıda eyni maşının qiyməti</label>
+              <div class="input-group">
+                <input id="cmpLocal" type="number" min="0" step="100" value="20000" class="form-control form-control-lg">
+                <select id="cmpLocalCur" class="form-select cur-sel" aria-label="Valyuta"><option value="AZN" selected>₼</option><option value="USD">$</option></select>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cmpRepair">Təmir ehtiyatı <span class="text-muted small">— istəyə görə</span></label>
+              <div class="input-group input-group-lg"><input id="cmpRepair" type="number" min="0" step="100" value="0" class="form-control"><span class="input-group-text">₼</span></div>
+            </div>
+          <details class="own-more mt-3" open>
+            <summary class="small">🔍 Gizli xərclər (gətirmə tərəfində)</summary>
+            <div class="row g-2 mt-1">
+              <div class="col-6 col-md-3"><label class="form-label small" for="cmpWait">Gözləmə</label><div class="input-group input-group-sm"><input id="cmpWait" type="number" min="0" max="12" step="0.5" value="3" class="form-control"><span class="input-group-text">ay</span></div><div class="form-text">Pul dondurulur</div></div>
+              <div class="col-6 col-md-3"><label class="form-label small" for="cmpCarDep">Depozit faizi</label><div class="input-group input-group-sm"><input id="cmpCarDep" type="number" min="0" step="0.5" value="9" class="form-control"><span class="input-group-text">%</span></div><div class="form-text">Bu müddətdə itən gəlir</div></div>
+              <div class="col-6 col-md-3"><label class="form-label small" for="cmpResale">Satışda endirim</label><div class="input-group input-group-sm"><input id="cmpResale" type="number" min="0" max="50" step="1" value="10" class="form-control"><span class="input-group-text">%</span></div><div class="form-text">Qəzalı tarixçə</div></div>
+              <div class="col-6 col-md-3"><label class="form-label small" for="cmpRisk">Təmir riski</label><div class="input-group input-group-sm"><input id="cmpRisk" type="number" min="0" max="200" step="10" value="50" class="form-control"><span class="input-group-text">%</span></div><div class="form-text">Pis halda təmir nə qədər baha çıxar</div></div>
+            </div>
+          </details>
+          </div>
+          <p class="note mt-3 mb-0">Amerikadan gətirmə xərci <a href="#car">Avtomobil gətirmək</a> tabındakı hesabdan götürülür — orada udulma məbləğini, ili və daşınmanı dəyişin.</p>
+        </form>
+        <div id="cmpCarOut"></div>
+      </div>
+    </section>
+
+    <!-- ================= ƏMƏK HAQQI ================= -->
+    <section id="salary" class="mb-5 tab-section">
+      <h2 class="section-title">Əmək haqqı kalkulyatoru</h2>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <form id="salForm" class="panel" novalidate>
+            <div class="seg mb-3" role="group" aria-label="Hesablama istiqaməti">
+              <input type="radio" class="btn-check" name="salMode" id="salNet" value="net" checked>
+              <label class="btn" for="salNet">Net → Gross</label>
+              <input type="radio" class="btn-check" name="salMode" id="salGross" value="gross">
+              <label class="btn" for="salGross">Gross → Net</label>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="salAmount" id="salAmountLabel">Net (əlinizə çatan) əmək haqqı</label>
+              <div class="input-group">
+                <input id="salAmount" type="number" min="0" step="10" value="1000" class="form-control form-control-lg">
+                <span class="input-group-text">₼</span>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Sektor</label>
+              <div class="seg seg-col" role="group" aria-label="Sektor">
+                <input type="radio" class="btn-check" name="salSector" id="salPrivate" value="private" checked>
+                <label class="btn" for="salPrivate">Qeyri-dövlət <small>(qeyri neft-qaz)</small></label>
+                <input type="radio" class="btn-check" name="salSector" id="salState" value="state">
+                <label class="btn" for="salState">Dövlət və neft-qaz</label>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-2">
+              <div class="col-6">
+                <label class="form-label" for="salYear">İl</label>
+                <select id="salYear" class="form-select">
+                  <option value="2026" selected>2026</option>
+                  <option value="2027">2027</option>
+                  <option value="2028">2028</option>
+                </select>
+              </div>
+              <div class="col-6 d-flex align-items-end">
+                <div class="form-check form-switch mb-2">
+                  <input id="salMain" class="form-check-input" type="checkbox" checked>
+                  <label class="form-check-label" for="salMain">Əsas iş yeri</label>
+                </div>
+              </div>
+            </div>
+            <p class="note mb-0">Əsas iş yerində aylıq gəlir 2500 ₼-dək olduqda 200 ₼ vergidən azaddır. İl seçimi qeyri-dövlət sektorunda gəlir vergisi dərəcəsini dəyişir (2026: 3%, 2027: 5%, 2028: 7%).</p>
+          </form>
+        </div>
+
+        <div class="col-lg-7">
+          <aside class="summary">
+            <div class="summary-head">
+              <div class="row g-0">
+                <div class="col-6">
+                  <span class="summary-label">Net (əlinizə)</span>
+                  <div class="summary-total" id="salNetOut">—</div>
+                </div>
+                <div class="col-6 text-end">
+                  <span class="summary-label">Gross (maaş)</span>
+                  <div class="summary-total" id="salGrossOut">—</div>
+                </div>
+              </div>
+              <div class="sal-bar mt-3" aria-hidden="true"><span id="salBarNet"></span><span id="salBarDed"></span></div>
+              <div class="summary-usd mt-1" id="salShare"></div>
+            </div>
+            <div id="salPension"></div>
+            <table class="table summary-table mb-0">
+              <tbody id="salTable"></tbody>
+            </table>
+            <div class="summary-foot" id="salFoot"></div>
+          </aside>
+          <div class="gov-links panel mt-3">
+            <strong>Rəsmi mənbələrlə yoxlayın</strong>
+            <a href="https://www.taxes.gov.az/az/page/emek-haqqindan-tutulmalarin-hesablanmasi" target="_blank" rel="noopener">🏛️ Vergi Xidməti — rəsmi əməkhaqqı kalkulyatoru ↗</a>
+            <a href="https://taxes.gov.az/uploads/2026/flayer/1_12.pdf" target="_blank" rel="noopener">📄 2026 dərəcələri — qeyri-dövlət sektoru (flayer, PDF) ↗</a>
+            <a href="https://taxes.gov.az/uploads/2026/buklet/1_16.pdf" target="_blank" rel="noopener">📄 Muzdlu işdən gəlir vergisi — dövlət və neft-qaz (buklet, PDF) ↗</a>
+            <a href="https://dost.gov.az/en/page/mecburi-dovlet-sosial-sigorta-haqqi-nedir" target="_blank" rel="noopener">🏦 DOST — məcburi dövlət sosial sığorta haqqı ↗</a>
+            <a href="https://my.gov.az" target="_blank" rel="noopener">👤 my.gov.az — öz sosial sığorta (pensiya) hesabınızın çıxarışı ↗</a>
+          </div>
+          <p class="disclaimer">Hesablama Dövlət Vergi Xidmətinin 2026 flayer və bukletindəki düsturlarla aparılır. Fərdi güzəştlər (800/400/200/100 ₼, himayədəkilər) nəzərə alınmayıb. Dəqiq hesab üçün mühasibatlığa müraciət edin.</p>
+        </div>
+      </div>
+
+      <!-- Maaşa uyğun fərdi imkanlar -->
+      <div class="offers" id="salOffers" aria-live="polite"></div>
+    </section>
+
+    <!-- ================= PAŞA HƏYAT ================= -->
+    <section id="pasha" class="mb-5 tab-section">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <h2 class="section-title mb-0">PAŞA Həyat</h2>
+        <div class="d-flex align-items-center gap-2">
+          <span class="updated-badge" id="pashaUpdated"></span>
+          <a class="btn btn-sm btn-outline-primary" href="https://pasha-life.az/" target="_blank" rel="noopener">pasha-life.az ↗</a>
+        </div>
+      </div>
+
+      <div class="panel mb-4 hys-intro">
+        <div class="row g-3 align-items-center">
+          <div class="col-md-8">
+            <h3 class="panel-title mb-2">Həyatın Yaşam Sığortası (HYS)</h3>
+            <p class="mb-0 text-muted">Gross əmək haqqının bir hissəsini hər ay HYS-ə yönləndirirsiniz. Həmin məbləğdən gəlir vergisi və işçi DSMF tutulmur (tam məbləğ yığılır), işəgötürənin DSMF payı da hesabınıza köçür. 3 ildən sonra hamısını alırsınız, bu müddətdə həyatınız sığortalı olur.</p>
+          </div>
+          <div class="col-md-4">
+            <div class="hys-pills">
+              <span>Vergi tutulmur</span><span>DSMF hesabınıza</span><span>Həyat sığortası</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+          <form id="hysForm" class="panel" novalidate>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+              <h3 class="panel-title mb-0">HYS kalkulyatoru</h3>
+              <span class="small text-muted ms-auto">Nəticə:</span>
+              <div class="seg seg-sm" role="group" aria-label="Nəticənin valyutası">
+                <input type="radio" class="btn-check" name="hysCur" id="hysCurAzn" value="AZN" checked>
+                <label class="btn" for="hysCurAzn">₼ AZN</label>
+                <input type="radio" class="btn-check" name="hysCur" id="hysCurUsd" value="USD">
+                <label class="btn" for="hysCurUsd">$ USD</label>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="hysNet">Aylıq maaşınız (əlinizə çatan)</label>
+              <div class="input-group"><input id="hysNet" type="number" min="0" step="10" value="1500" class="form-control form-control-lg"><span class="input-group-text hys-sym">₼</span></div>
+              <div class="form-text">Kartınıza hər ay gələn məbləği yazın.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="hysSector">Harada işləyirsiniz?</label>
+              <select id="hysSector" class="form-select">
+                <option value="private">Özəl şirkət (neft-qaz deyil)</option>
+                <option value="state">Dövlət qurumu və ya neft-qaz şirkəti</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="hysSave">Ayda nə qədər yığmaq istəyirsiniz?</label>
+              <div class="input-group"><input id="hysSave" type="number" min="0" step="10" value="150" class="form-control form-control-lg"><span class="input-group-text hys-sym" id="hysSaveSym">₼</span></div>
+              <input id="hysSaveRange" type="range" class="form-range mt-2" min="0" max="100" step="1" value="10" aria-label="Maaşın faizi">
+              <div class="form-text">Maaşınızdan hər ay bu qədər az gələcək — amma HYS hesabınıza bundan çox pul yığılacaq.</div>
+              <div class="text-danger small" id="hysErr"></div>
+            </div>
+            <div class="hys-explain mb-3" id="hysConv"></div>
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label" for="hysYears">Müddət</label>
+                <div class="input-group"><input id="hysYears" type="number" min="3" max="30" value="3" class="form-control"><span class="input-group-text">il</span></div>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="hysYield">Xalis gəlirlilik</label>
+                <div class="input-group"><input id="hysYield" type="number" min="0" max="20" step="0.1" value="0" class="form-control"><span class="input-group-text">%</span></div>
+                <div class="form-text">Sığorta xərcindən sonra. 0% rəsmi kalkulyatorla uyğun gəlir.</div>
+              </div>
+            </div>
+
+            <div class="inc-plan mt-3">
+              <div class="inc-plan-title">📈 Yığımı artırmaq planı <span class="text-muted small">(istəyə görə)</span></div>
+              <div class="row g-3">
+                <div class="col-6">
+                  <label class="form-label" for="hysInc">Aylıq artım (+)</label>
+                  <div class="input-group"><input id="hysInc" type="number" min="0" step="50" value="0" class="form-control"><span class="input-group-text hys-sym">₼</span></div>
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="hysIncFrom">Hansı ildən</label>
+                  <div class="input-group"><input id="hysIncFrom" type="number" min="2" max="30" value="3" class="form-control"><span class="input-group-text">-cü il</span></div>
+                </div>
+              </div>
+              <div class="form-text" id="hysIncText">Məs.: ilk 2 il ayda 500 ₼, 3-cü ildən +500 ₼ → ayda 1000 ₼.</div>
+            </div>
+          </form>
+        </div>
+        <div class="col-lg-7">
+          <aside class="summary">
+            <div class="summary-head">
+              <span class="summary-label">Müddətin sonunda təxmini yığım</span>
+              <div class="summary-total" id="hysTotal">—</div>
+              <div class="summary-usd" id="hysSub"></div>
+            </div>
+            <div id="hysCompare"></div>
+            <table class="table summary-table mb-0"><tbody id="hysTable"></tbody></table>
+            <div class="summary-foot" id="hysFoot"></div>
+          </aside>
+        </div>
+      </div>
+
+      <h3 class="panel-title">Digər məhsullar</h3>
+      <div class="row g-3" id="pashaProducts"></div>
+      <div class="gov-links panel mt-3">
+        <strong>Hüquqi əsas və rəsmi mənbələr</strong>
+        <span class="small text-muted">Vergi Xidmətinin bukletinə görə: 3 ildən az olmayan müddətə bağlanan həyatın yığım sığortası üzrə işəgötürənin işçinin vergiyə cəlb olunan gəlirinin 50%-dən çox olmayan hissəsindən ödədiyi sığorta haqları və 3 il keçdikdən sonra edilən ödənişlər gəlir vergisindən azaddır. Müqavilə vaxtından əvvəl xitam olunarsa, gəlirdən 10% vergi tutulur.</span>
+        <a href="https://taxes.gov.az/uploads/2026/buklet/1_16.pdf" target="_blank" rel="noopener">📄 Vergi Xidməti — muzdlu işlə əlaqədar gəlir vergisi (buklet, PDF) ↗</a>
+        <a href="https://www.taxes.gov.az/az/page/ar-vergi-mecellesi" target="_blank" rel="noopener">⚖️ Vergi Məcəlləsi (taxes.gov.az) ↗</a>
+        <a href="https://www.cbar.az/law-136/law-no-250-iq" target="_blank" rel="noopener">⚖️ "Sosial sığorta haqqında" Qanun (cbar.az) ↗</a>
+        <a href="https://hys.az/#calculator" target="_blank" rel="noopener">🛡️ PAŞA Həyat — rəsmi HYS kalkulyatoru (hys.az) ↗</a>
+      </div>
+      <p class="disclaimer">Hesablama hys.az rəsmi kalkulyatorunun məntiqi və 2026 vergi qaydaları ilə aparılır (rəsmi nümunə ilə fərq ~0.02%). Rəsmi kalkulyator yaşa görə həyat sığortası xərcini də nəzərə alır, ona görə yekun məbləğ bir qədər fərqlənə bilər. Rəsmi təklif üçün PAŞA Həyata müraciət edin.</p>
+    </section>
+
+    <!-- ================= VALYUTA ÇEVİRİCİ ================= -->
+    <section id="fx" class="mb-5 tab-section">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <h2 class="section-title mb-0">Valyuta çevirici</h2>
+        <span class="updated-badge" id="fxUpdated"></span>
+      </div>
+      <form id="fxForm" class="panel mb-3" novalidate>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label" for="fxAmount">Məbləğ</label>
+            <input id="fxAmount" type="number" min="0" step="10" value="1000" class="form-control form-control-lg">
+          </div>
+          <div class="col-5 col-md-3">
+            <label class="form-label" for="fxFrom">Verirəm</label>
+            <select id="fxFrom" class="form-select form-select-lg"><option>USD</option><option>EUR</option><option>AZN</option></select>
+          </div>
+          <div class="col-2 col-md-1 text-center">
+            <button type="button" id="fxSwap" class="btn btn-outline-secondary btn-lg w-100" aria-label="Yerini dəyiş">⇄</button>
+          </div>
+          <div class="col-5 col-md-4">
+            <label class="form-label" for="fxTo">Alıram</label>
+            <select id="fxTo" class="form-select form-select-lg"><option>AZN</option><option>USD</option><option>EUR</option></select>
+          </div>
+        </div>
+      </form>
+      <div class="row g-3 mb-3" id="fxStats"></div>
+      <div class="panel p-0 overflow-hidden">
+        <div class="table-responsive bank-scroll">
+          <table class="table bank-table mb-0 align-middle">
+            <thead><tr><th>Bank</th><th class="text-end">Məzənnə</th><th class="text-end">Alacağınız</th><th class="text-end">Ən yaxşıdan fərq</th></tr></thead>
+            <tbody id="fxBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="disclaimer">Bankların nağd məzənnələri (banco.az, gündəlik job). Siz valyuta satanda bankın <b>alış</b>, alanda <b>satış</b> məzənnəsi tətbiq olunur. Məzənnələr gün ərzində dəyişir — əməliyyatdan əvvəl bankda dəqiqləşdirin.</p>
+    </section>
+
+    <!-- ================= DEPOZİT ================= -->
+    <section id="deposit" class="mb-5 tab-section">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <h2 class="section-title mb-0">Depozit kalkulyatoru</h2>
+        <span class="updated-badge" id="depUpdated"></span>
+      </div>
+      <form id="depForm" class="panel mb-3" novalidate>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label" for="depAmount">Məbləğ</label>
+            <input id="depAmount" type="number" min="0" step="100" value="10000" class="form-control form-control-lg">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label" for="depCur">Valyuta</label>
+            <select id="depCur" class="form-select form-select-lg"><option>AZN</option><option>USD</option></select>
+          </div>
+          <div class="col-6 col-md-5">
+            <label class="form-label">Faizi necə alırsınız?</label>
+            <div class="seg" role="group">
+              <input type="radio" class="btn-check" name="depPay" id="depEnd" value="end" checked>
+              <label class="btn" for="depEnd">Müddətin sonunda</label>
+              <input type="radio" class="btn-check" name="depPay" id="depMonthly" value="monthly">
+              <label class="btn" for="depMonthly">Hər ay</label>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="row g-3 mb-3" id="depStats"></div>
+      <div class="panel p-0 overflow-hidden">
+        <div class="table-responsive bank-scroll">
+          <table class="table bank-table mb-0 align-middle">
+            <thead><tr><th>Bank</th><th class="text-end">Faiz</th><th class="text-end">Faiz gəliri</th><th class="text-end">Vergi</th><th class="text-end">Xalis qazanc</th><th class="d-none d-md-table-cell"><span class="visually-hidden">Müqayisə</span></th></tr></thead>
+            <tbody id="depBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="disclaimer" id="depNote"></p>
+    </section>
+
+    <!-- ================= PULUMU HARADA SAXLAYIM ================= -->
+    <section id="save" class="mb-5 tab-section">
+      <h2 class="section-title">Pulumu harada saxlayım?</h2>
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <form id="saveForm" class="panel" novalidate>
+            <div class="mb-3">
+              <label class="form-label" for="saveAmount">Ayda nə qədər kənara qoya bilərsiniz?</label>
+              <div class="input-group"><input id="saveAmount" type="number" min="0" step="10" value="300" class="form-control form-control-lg"><span class="input-group-text">₼</span></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="saveYears">Neçə il?</label>
+              <div class="input-group"><input id="saveYears" type="number" min="1" max="20" value="3" class="form-control"><span class="input-group-text">il</span></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="saveNet">Aylıq maaşınız (əlinizə) <span class="text-muted small">— HYS üçün</span></label>
+              <div class="input-group"><input id="saveNet" type="number" min="0" step="10" value="1500" class="form-control"><span class="input-group-text">₼</span></div>
+            </div>
+            <div class="mb-1">
+              <label class="form-label" for="saveSector">Harada işləyirsiniz?</label>
+              <select id="saveSector" class="form-select">
+                <option value="private">Özəl şirkət (neft-qaz deyil)</option>
+                <option value="state">Dövlət qurumu və ya neft-qaz şirkəti</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="col-lg-8">
+          <div id="saveWinner"></div>
+          <div class="save-list" id="saveList"></div>
+          <p class="disclaimer">Hesablama bugünkü faizlər və məzənnələr dəyişməyəcəyi fərziyyəsi ilə aparılır, real nəticə fərqli ola bilər. Bu, maliyyə məsləhəti deyil — qərar verməzdən əvvəl bank və ya PAŞA Həyatla dəqiqləşdirin.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= KALKULYATOR ================= -->
+    <section id="calc" class="mb-5 tab-section">
+      <h2 class="section-title">Kalkulyator</h2>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <div class="panel calc-card">
+            <h3 class="panel-title mb-3">Kalkulyator</h3>
+            <input id="display" class="form-control form-control-lg text-end mb-3" value="0" readonly aria-label="Nəticə">
+            <div class="row row-cols-4 g-2" id="keys"></div>
+            <div class="form-text mt-2">Klaviatura: Enter = hesabla, Esc = təmizlə.</div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <div class="panel">
+            <h3 class="panel-title mb-3">Faiz hesablayıcı</h3>
+            <div class="mb-3">
+              <label class="form-label" for="pctBase">Məbləğ</label>
+              <input id="pctBase" type="number" class="form-control" value="100">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="pctRate">Faiz</label>
+              <div class="input-group">
+                <input id="pctRate" type="number" class="form-control" value="18">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="d-flex gap-2 mb-3">
+              <button id="pctAdd" type="button" class="btn btn-primary flex-fill">Üstünə əlavə</button>
+              <button id="pctSub" type="button" class="btn btn-outline-primary flex-fill">Endirim</button>
+            </div>
+            <div class="result-box" id="pctResult">Nəticə: —</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+   </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+      <span>© 2026 Muqayise.az — maliyyə kalkulyatorları</span>
+      <span>Məlumat: taxes.gov.az · banco.az · hys.az · pasha-life.az</span>
+    </div>
+  </footer>
+
+  <script src="i18n-dict.js?v=36"></script>
+  <script src="i18n.js?v=6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js?v=5"></script>
+  <script src="car.js?v=15"></script>
+  <script src="import.js?v=1"></script>
+  <script src="cargo.js?v=10"></script>
+  <script src="candles.js?v=7"></script>
+  <script src="trade.js?v=11"></script>
+  <script src="loan.js?v=7"></script>
+  <script src="limit.js?v=11"></script>
+  <script src="own.js?v=5"></script>
+  <script src="bid.js?v=2"></script>
+  <script src="banks.js?v=8"></script>
+  <script src="salary.js?v=5"></script>
+  <script src="pasha.js?v=21"></script>
+  <script src="money-tools.js?v=9"></script>
+  <script src="offers.js?v=5"></script>
+  <script src="compare.js?v=11"></script>
+  <script src="tabs.js?v=4"></script>
+  <script src="motion.js?v=1"></script>
+  <script src="promo.js?v=4"></script>
+  <script src="newyear.js?v=31"></script>
+  <script src="holidays.js?v=7"></script>
+  <script src="holiday-fx.js?v=11"></script>
+</body>
+</html>

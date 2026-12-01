@@ -1,0 +1,19 @@
+avto.myteslahubs.com {
+	# Accounts: platform-identity-service, same-origin (no CORS). Must precede /api/*.
+	handle /api/v1/* {
+		reverse_proxy https://identity.myteslahubs.com {
+			header_up Host identity.myteslahubs.com
+		}
+	}
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8110
+	}
+	handle /healthz {
+		reverse_proxy 127.0.0.1:8110
+	}
+	handle {
+		root * /opt/muherrik-frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

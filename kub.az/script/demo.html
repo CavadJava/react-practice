@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Əmlak axtarışı</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1180px; margin: 0 auto; padding: 40px 16px; background: #f4f5f7; color: #111; }
+    h2 { margin: 0 0 12px; }
+    .bar { display: flex; gap: 8px; max-width: 720px; }
+    .bar input { flex: 1; height: 50px; padding: 0 16px; font-size: 16px; border: 1.5px solid #ddd; border-radius: 12px; box-sizing: border-box; }
+    .bar input:focus { outline: none; border-color: #ff5a1f; }
+    .bar button { height: 50px; padding: 0 22px; border: 0; border-radius: 12px; background: #ff5a1f; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>Əmlak axtar</h2>
+  <form class="bar" id="f">
+    <input id="q" placeholder="Məs: Yasamalda 3 otaqlı mənzil, 28 mayda kirayə 1000 manata qədər…" autofocus />
+    <button>Axtar</button>
+  </form>
+  <div id="results"></div>
+
+  <script src="kub-search.js"></script>
+  <script>
+    var API = 'http://localhost:8099'; // Go server (proxies kub.az)
+    KubSearch.attach('#q', { results: '#results', api: API });
+    document.getElementById('f').onsubmit = function (e) {
+      e.preventDefault();
+      KubSearch.showResults('#results', document.getElementById('q').value, { api: API });
+    };
+  </script>
+</body>
+</html>

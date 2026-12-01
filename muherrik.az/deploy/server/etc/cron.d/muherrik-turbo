@@ -1,0 +1,2 @@
+# muherrik.myteslahubs.com — turbo.az Tesla elanları, hər 10 dəq.; loq: /var/lib/muherrik/turbo/cron.log
+*/10 * * * * root /opt/muherrik-scraper/run.sh >> /var/lib/muherrik/turbo/cron.log 2>&1

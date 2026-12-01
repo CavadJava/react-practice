@@ -1,0 +1,75 @@
+{
+  "_qeyd": "Ticarət tabının platformaları. Yeni platforma (məs. ABB) üçün platforms massivinə obyekt əlavə edin: name (ad), bank, url, commissionPct (hər alış/satışdan %), minCommission (bir əməliyyat üçün minimum), currency (USD və ya AZN), markets (bazarlar siyahısı), minDeposit (minimum hesab, istəyə görə), note (qısa qeyd, istəyə görə). Rəqəmləri bankın rəsmi tarifindən götürün və updated tarixini yeniləyin. Əlavə sahələr: highlights (qısa üstünlüklər siyahısı), links (əlavə keçidlər: [{label,url}]). commissionPct bilinmirsə null yazın — sayt 'platformada yoxlayın' göstərər. short — kartda göstərilən bir sətirlik xülasə. offers — 'Harada alım?' siyahısı və bayram hədiyyə kartındakı linklər (name, short, url).",
+  "updated": "2026-11-24",
+  "platforms": [
+    {
+      "name": "Birbank Invest",
+      "bank": "Kapital Bank + PASHA Capital",
+      "url": "https://birbankinvest.az",
+      "currency": "USD",
+      "commissionPct": null,
+      "minCommission": null,
+      "markets": [
+        "ABŞ səhmləri və ETF-lər (12 000-dən çox)",
+        "Yerli şirkətlərin ilkin satışları (səhm, istiqraz)"
+      ],
+      "minDeposit": 1,
+      "highlights": [
+        "ABŞ səhminə birbaşa sahib olursunuz (CFD deyil)",
+        "Hissəli səhm: 1 $-dan başlamaq olur",
+        "SIPC müdafiəsi 500 000 $-a qədər (bazar dəyərinin düşməsindən qorumur)",
+        "PAŞA Bank IPO-su kimi yerli təkliflər tətbiqdə"
+      ],
+      "links": [
+        {
+          "label": "Tətbiqi yüklə",
+          "url": "https://www.b-b.az/vHdRj4"
+        }
+      ],
+      "note": "Kapital Bank və PASHA Capital-ın birgə tətbiqi; ABŞ bazarı üçün texnologiya tərəfdaşı Alpaca-dır. Komissiya rəqəmi açıq mənbələrdə göstərilmir — tətbiqdə yoxlayın.",
+      "short": "ABŞ səhmləri və ETF-lər · 1 $-dan hissəli səhm"
+    },
+    {
+      "name": "ABB Invest",
+      "bank": "ABB",
+      "url": "https://abbinvest.az",
+      "currency": "USD",
+      "commissionPct": null,
+      "minCommission": null,
+      "markets": [
+        "Beynəlxalq bazarların qiymətli kağızları",
+        "Bakı Fond Birjası (dövlət və korporativ)"
+      ],
+      "highlights": [
+        "Bakı Fond Birjası və beynəlxalq bazarlara broker çıxışı",
+        "ABB mobile tətbiqində seçilmiş ABŞ səhmləri və ETF-lər (bankın məlumatına görə)",
+        "2026-nın birinci yarısında investisiya şirkətləri arasında dövriyyəyə görə 1-ci yer (report.az)"
+      ],
+      "links": [
+        {
+          "label": "ABB Prime investisiya",
+          "url": "https://prime.abb-bank.az/en/investment"
+        }
+      ],
+      "note": "Komissiya və minimum məbləğ rəsmi səhifələrdə göstərilmir — brokerdən soruşun. İcmal saytlarında ABB-Invest-in forex/CFD təklifləri də qeyd olunur; hansı məhsulu aldığınızı (səhm, yoxsa CFD) yoxlayın.",
+      "short": "Bakı birjası və beynəlxalq bazarlar"
+    }
+  ],
+  "offers": [
+    {
+      "name": "PAŞA Bank",
+      "short": "PAŞA Bank səhmləri və ABŞ səhmləri — Birbank Invest tətbiqində",
+      "url": "https://birbank.az/en/news/become-a-shareholder-of-pasha-bank-with-birbank-invest"
+    },
+    {
+      "name": "Kapital Bank",
+      "short": "Birbank Invest — ABŞ səhmləri və ETF-lər, 1 $-dan",
+      "url": "https://birbankinvest.az"
+    },
+    {
+      "name": "ABB",
+      "short": "ABB Invest — Bakı birjası və beynəlxalq bazarlar",
+      "url": "https://abbinvest.az/"
+    }
+  ]
+}

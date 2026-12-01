@@ -1,0 +1,138 @@
+// design-pattern_springboot kursunun öyrənmə yolu — public/content/design-pattern_springboot/00-oyrenme-yolu.md
+// faylındakı "Bu səviyyədəsən əgər..." cədvəli və mərhələ oxu siyahılarından götürülüb.
+// Yollar kurs kökünə nisbətəndir (routeUrl ilə açılır).
+const B = 'design-pattern_springboot/';
+
+const stage0 = [
+  { path: B + '01-esas-anlayislar', title: 'OOP prinsipləri, SOLID' },
+  { path: B + '02-giris-ve-tarixce', title: 'GoF kitabı və Spring-in GoF-a əsaslanması' },
+  { path: B + '03-spring-boot-arxitekturasi', title: 'IoC container, Bean lifecycle, DI, AOP' },
+  { path: B + '04-creational-patterns/singleton', title: 'Singleton — bean scope-un təməli' },
+  { path: B + '04-creational-patterns/factory-method', title: 'Factory Method — BeanFactory' },
+  { path: B + '04-creational-patterns/builder', title: 'Builder — RestTemplateBuilder, @Builder' },
+  { path: B + '08-transaction-patterns/idempotency-pattern', title: 'Idempotency' },
+];
+
+const stage1 = [
+  { path: B + '04-creational-patterns/abstract-factory', title: 'Abstract Factory' },
+  { path: B + '04-creational-patterns/prototype', title: 'Prototype — bean scope' },
+  { path: B + '05-structural-patterns/adapter', title: 'Adapter' },
+  { path: B + '05-structural-patterns/decorator', title: 'Decorator — Filter/Interceptor' },
+  { path: B + '05-structural-patterns/facade', title: 'Facade' },
+  { path: B + '05-structural-patterns/proxy', title: 'Proxy — Spring AOP təməli' },
+  { path: B + '06-behavioral-patterns/strategy', title: 'Strategy — @Qualifier' },
+  { path: B + '06-behavioral-patterns/observer', title: 'Observer — ApplicationEventPublisher' },
+  { path: B + '06-behavioral-patterns/template-method', title: 'Template Method' },
+  { path: B + '07-spring-core-patterns/dependency-injection', title: 'Dependency Injection' },
+  { path: B + '07-spring-core-patterns/aspect-oriented-programming', title: 'AOP' },
+  { path: B + '07-spring-core-patterns/repository-pattern', title: 'Repository pattern' },
+  { path: B + '08-transaction-patterns/spring-transactional', title: '@Transactional' },
+  { path: B + '08-transaction-patterns/local-vs-distributed', title: 'Local vs paylanmış tranzaksiya' },
+  { path: B + '08-transaction-patterns/transactional-outbox', title: 'Transactional Outbox' },
+  { path: B + '08-transaction-patterns/unit-of-work-locking', title: 'Unit of Work, locking' },
+  { path: B + '14-concurrency-stream-thread/java-stream-api', title: 'Stream API' },
+  { path: B + '14-concurrency-stream-thread/thread-fundamentals', title: 'Thread əsasları' },
+  { path: B + '14-concurrency-stream-thread/executor-service-thread-pool', title: 'Thread pool, @Async' },
+  { path: B + '14-concurrency-stream-thread/completablefuture-async', title: 'CompletableFuture' },
+  { path: B + '15-meqaleler/01-n-plus-one-query-problemi', title: 'N+1 query problemi' },
+  { path: B + '15-meqaleler/02-lazy-initialization-exception', title: 'LazyInitializationException' },
+  { path: B + '15-meqaleler/03-transactional-self-invocation-tuzagi', title: '@Transactional self-invocation' },
+];
+
+const stage2 = [
+  { path: B + '06-behavioral-patterns/chain-of-responsibility', title: 'Chain of Responsibility' },
+  { path: B + '06-behavioral-patterns/command', title: 'Command' },
+  { path: B + '06-behavioral-patterns/state', title: 'State' },
+  { path: B + '06-behavioral-patterns/visitor', title: 'Visitor' },
+  { path: B + '07-spring-core-patterns/front-controller-dispatcher-servlet', title: 'DispatcherServlet' },
+  { path: B + '07-spring-core-patterns/mvc-pattern', title: 'MVC' },
+  { path: B + '08-transaction-patterns/two-phase-commit', title: '2PC / XA' },
+  { path: B + '08-transaction-patterns/three-phase-commit', title: '3PC' },
+  { path: B + '08-transaction-patterns/saga-pattern-spring', title: 'Saga' },
+  { path: B + '09-arxitektura-patternleri/layered-architecture', title: 'Layered architecture' },
+  { path: B + '09-arxitektura-patternleri/hexagonal-clean-architecture', title: 'Hexagonal / Clean Architecture' },
+  { path: B + '09-arxitektura-patternleri/api-gateway', title: 'API Gateway' },
+  { path: B + '09-arxitektura-patternleri/circuit-breaker', title: 'Circuit Breaker' },
+  { path: B + '10-testing/pattern-testing-strategiyalari', title: 'Pattern test strategiyaları' },
+  { path: B + '14-concurrency-stream-thread/concurrency-utilities', title: 'Concurrency utilities' },
+  { path: B + '14-concurrency-stream-thread/locks-synchronization', title: 'Locks, synchronized, deadlock' },
+  { path: B + '14-concurrency-stream-thread/virtual-threads', title: 'Virtual Threads' },
+  { path: B + '14-concurrency-stream-thread/distributed-locking', title: 'Distributed locking' },
+  { path: B + '15-meqaleler/04-outofmemoryerror-cached-thread-pool', title: 'OutOfMemoryError' },
+  { path: B + '15-meqaleler/06-concurrent-modification-exception', title: 'ConcurrentModificationException' },
+  { path: B + '15-meqaleler/07-hikaricp-connection-pool-tukenmesi', title: 'HikariCP pool tükənməsi' },
+  { path: B + '15-meqaleler/08-circular-dependency-bean-creation', title: 'Dairəvi asılılıq' },
+  { path: B + '15-meqaleler/10-gc-pause-distributed-lock-sindirmasi', title: 'GC pause və distributed lock' },
+  { path: B + '15-meqaleler/05-log4shell-spring-boot-tesiri', title: 'Log4Shell' },
+  { path: B + '15-meqaleler/09-jackson-deserialization-zeifliyi', title: 'Jackson deserialization' },
+  { path: B + '11-kafka-elaqesi', title: 'GoF ↔ Kafka pattern-ləri' },
+];
+
+export const roadmap = {
+  course: B.slice(0, -1),
+  intro: 'Səviyyəni seç — sağda o səviyyənin bacarıqlarını və ona çatmaq üçün oxuyacağın dərsləri görürsən.',
+  levels: [
+    {
+      id: 'sifir',
+      title: 'Sıfır',
+      icon: '⚪',
+      skills: [
+        '"Dizayn pattern nədir" sualına aydın cavabın yoxdur.',
+        'SOLID prinsiplərini adlandıra bilmirsən.',
+        'Spring-də @Autowired-in arxasında nə olduğunu bilmirsən.',
+        '@Transactional-ı görmüsən, amma nə etdiyini izah edə bilmirsən.',
+        'Interface və implementation fərqini praktikada tətbiq etməmisən.',
+      ],
+      stage: stage0,
+      stageTitle: 'Başlanğıc — ön şərt yoxdur, bu dərslərdən başla',
+      lab: null,
+    },
+    {
+      id: 'junior',
+      title: 'Junior',
+      icon: '🟢',
+      skills: [
+        'Ən azı 5 GoF pattern-i öz sözlərinlə izah edirsən (Singleton, Factory, Builder, Strategy, Observer).',
+        'Spring bean-in singleton scope-da olduğunu və niyə belə olduğunu bilirsən.',
+        '@Transactional-ın sadə halda nə etdiyini (commit/rollback) izah edirsən.',
+        'Idempotency anlayışını bilirsən — "eyni sorğu iki dəfə gəlsə nə baş verir" sualına cavab verirsən.',
+        'Constructor injection ilə field injection fərqini bilirsən.',
+      ],
+      stage: stage0,
+      stageTitle: 'Junior-a çatmaq üçün — Mərhələ 0',
+      lab: { path: B + '13-praktika/lab-junior', title: 'Lab: Junior' },
+    },
+    {
+      id: 'middle',
+      title: 'Middle',
+      icon: '🟡',
+      skills: [
+        'Bütün 3 GoF kateqoriyasını (Creational/Structural/Behavioral) və hər birindən ən azı 3 pattern-i tanıyırsan.',
+        'Spring AOP-un proxy əsaslı işlədiyini, @Transactional-ın niyə eyni sinif daxilində özünü çağıranda işləmədiyini izah edirsən.',
+        'Propagation və isolation level-ləri fərqləndirirsən.',
+        'Local tranzaksiya ilə paylanmış tranzaksiya arasındakı fərqi və bunun niyə problem yaratdığını bilirsən.',
+        'Transactional Outbox pattern-ini nə üçün lazım olduğunu izah edirsən.',
+        'Optimistic və pessimistic locking-i harada işlətdiyini bilirsən.',
+      ],
+      stage: stage1,
+      stageTitle: 'Middle-a çatmaq üçün — Mərhələ 1',
+      lab: { path: B + '13-praktika/lab-middle', title: 'Lab: Middle' },
+    },
+    {
+      id: 'senior',
+      title: 'Senior',
+      icon: '🔴',
+      skills: [
+        '2PC/XA-nın nə etdiyini və mikroservis mühitində niyə əsasən qaçınıldığını izah edirsən.',
+        'Saga pattern-ini (choreography vs orchestration) Spring Boot-da dizayn edə bilirsən.',
+        'Hansı arxitektura pattern-inin (layered, hexagonal) hansı komanda ölçüsü/mürəkkəblik üçün uyğun olduğuna qərar verirsən.',
+        'Circuit Breaker, API Gateway kimi dayanıqlılıq pattern-lərini production kontekstində tətbiq etmisən.',
+        'GoF pattern-lərinin Kafka messaging pattern-ləri (Outbox, Saga, CQRS) ilə necə birləşdiyini bir sistemdə göstərə bilirsən.',
+      ],
+      stage: stage2,
+      stageTitle: 'Senior-a çatmaq üçün — Mərhələ 2',
+      lab: { path: B + '13-praktika/lab-senior', title: 'Lab: Senior' },
+    },
+  ],
+};
+

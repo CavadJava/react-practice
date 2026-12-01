@@ -31,3 +31,15 @@ export function contentUrl(filePath) {
 export function routeUrl(path) {
   return `/${encodePath(path)}`;
 }
+
+// Bölmənin bütün dərslərini (fayllarını) sol menyu sırası ilə qaytarır
+export function flatFiles(section) {
+  const out = [];
+  (function walk(nodes) {
+    for (const n of nodes) {
+      if (n.type === 'file') out.push(n);
+      else if (n.children) walk(n.children);
+    }
+  })(section.children || []);
+  return out;
+}

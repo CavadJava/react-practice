@@ -1,0 +1,46 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//tmp/**)",
+      "Read(//private/tmp/**)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(git commit -m 'feat: show a loading overlay until the real GPS fix arrives *)",
+      "Bash(find /Users/frontend/workspace -maxdepth 3 -iname \"*teslahubs*\" -type d 2>/dev/null)",
+      "Read(//Users/frontend/workspace/**)",
+      "Bash(lsof -iTCP -sTCP:LISTEN -P)",
+      "Bash(xcrun xctrace *)",
+      "Bash(ps -p 82723 -o pid,ppid,command)",
+      "Bash(nohup npx react-native start --port 8188)",
+      "Bash(npx react-native *)",
+      "Bash(security find-identity *)",
+      "Bash(xcrun simctl *)",
+      "Bash(open -a Simulator)",
+      "Bash(ssh -i /Users/frontend/.ssh/youtube-remote-webrtc_ed25519 -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@157.180.73.79 'sudo -u postgres psql -d teslahubs -tAc \"SELECT nspname, r.rolname AS owner FROM pg_namespace n JOIN pg_roles r ON r.oid=n.nspowner WHERE nspname NOT LIKE '\\\\''pg_%'\\\\'' AND nspname NOT IN \\('\\\\''information_schema'\\\\''\\)\" && echo '\\\\''---roles---'\\\\'' && sudo -u postgres psql -tAc \"SELECT rolname FROM pg_roles WHERE rolname NOT LIKE '\\\\''pg_%'\\\\'' ORDER BY 1\"')",
+      "Bash(cd /Users/frontend/workspace/me-github && ls -la)",
+      "Read(//Users/frontend/workspace/me-github/**)",
+      "Bash(go build *)",
+      "Bash(go test *)",
+      "Bash(curl -s http://172.20.10.3:8092/api/pois)",
+      "Bash(ls -la /Users/frontend/workspace/me-github/vault 2>&1 | head -50)",
+      "Read(//Users/frontend/workspace/me-github/vault/**)",
+      "Bash(find /Users/frontend/workspace/me-github/vault/backend -type f -not -path \"*/node_modules/*\" | head -80)",
+      "Read(//Users/frontend/workspace/me-github/vault/backend/**)",
+      "Read(//Users/frontend/workspace/me-github/vault/backend/internal/models/**)",
+      "Read(//Users/frontend/workspace/me-github/vault/backend/internal/db/migrations/**)",
+      "Read(//Users/frontend/workspace/me-github/vault/backend/internal/handlers/**)",
+      "Read(//Users/frontend/workspace/me-github/youtube-dash-proto/**)",
+      "Bash(node --env-file=.env -e ' *)",
+      "Bash(mkdir -p /Users/frontend/workspace/go-project-practices/.claude/worktrees/platform-identity-service/platform-identity-service/docs/superpowers/specs)",
+      "Bash(go doc *)",
+      "Bash(curl -s -X POST https://identity.myteslahubs.com/api/v1/auth/register -H 'Content-Type: application/json' -d '{\"username\":\"mon_user\",\"password\":\"MonUser123!\",\"email\":\"mon_user@myteslahubs.com\"}')",
+      "Bash(ssh -i ~/.ssh/youtube-remote-webrtc_ed25519 root@157.180.73.79 \"cp /tmp/monitoring-terminal.service /etc/systemd/system/ && echo ok\")",
+      "Bash(ssh -i ~/.ssh/youtube-remote-webrtc_ed25519 root@157.180.73.79 \"systemctl daemon-reload && systemctl enable monitoring-terminal && echo ok\")",
+      "Bash(ssh -i ~/.ssh/youtube-remote-webrtc_ed25519 root@157.180.73.79 \"cp /tmp/Caddyfile /etc/caddy/Caddyfile && echo ok\")"
+    ],
+    "additionalDirectories": [
+      "/Users/frontend/workspace/me-github/youtube-dash-proto",
+      "/Users/frontend/workspace/go-project-practices/.claude/worktrees/platform-identity-service/platform-identity-service/docs/superpowers",
+      "/Users/frontend/workspace/me-github/monitoring-backend/middleware"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+# /etc/systemd/system/muherrik-backend.service
+[Unit]
+Description=muherrik.az Go API
+After=network.target postgresql.service
+
+[Service]
+EnvironmentFile=/etc/muherrik/env
+ExecStart=/opt/muherrik-backend/muherrik-backend
+Restart=always
+RestartSec=3
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target

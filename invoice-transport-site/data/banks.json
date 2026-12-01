@@ -1,0 +1,483 @@
+{
+  "updated": "2026-12-01T17:52:37.117Z",
+  "source": "banco.az",
+  "sources": {
+    "fx": "https://banco.az/az/bank-azn-courses",
+    "loans": "https://banco.az/az/online-order/cash"
+  },
+  "fx": {
+    "Ziraat Bank Azərbaycan": {
+      "USD": [
+        1.698,
+        1.7015
+      ],
+      "EUR": [
+        1.91,
+        1.9465
+      ]
+    },
+    "Unibank": {
+      "USD": [
+        1.698,
+        1.702
+      ],
+      "EUR": [
+        1.906,
+        1.9346
+      ]
+    },
+    "Turan Bank": {
+      "USD": [
+        1.698,
+        1.703
+      ],
+      "EUR": [
+        1.9095,
+        1.9395
+      ]
+    },
+    "Bank Respublika": {
+      "USD": [
+        1.69,
+        1.703
+      ],
+      "EUR": [
+        1.905,
+        1.95
+      ]
+    },
+    "PAŞA Bank": {
+      "USD": [
+        1.6975,
+        1.702
+      ],
+      "EUR": [
+        1.897,
+        1.951
+      ]
+    },
+    "Expressbank": {
+      "USD": [
+        1.69,
+        1.703
+      ],
+      "EUR": [
+        1.907,
+        1.947
+      ]
+    },
+    "Bank of Baku": {
+      "USD": [
+        1.698,
+        1.702
+      ],
+      "EUR": [
+        1.9,
+        1.96
+      ]
+    },
+    "Azər Türk Bank": {
+      "USD": [
+        1.697,
+        1.702
+      ],
+      "EUR": [
+        1.91,
+        null
+      ]
+    },
+    "AGBank": {
+      "USD": [
+        1.695,
+        1.703
+      ],
+      "EUR": [
+        1.8926,
+        1.956
+      ]
+    },
+    "AFB Bank": {
+      "USD": [
+        1.699,
+        1.701
+      ],
+      "EUR": [
+        1.916,
+        1.938
+      ]
+    },
+    "Yapı Kredi Bank Azərbaycan": {
+      "USD": [
+        1.695,
+        1.703
+      ],
+      "EUR": [
+        1.8693,
+        1.9656
+      ]
+    },
+    "Rabitəbank": {
+      "USD": [
+        1.699,
+        1.7025
+      ],
+      "EUR": [
+        1.907,
+        1.942
+      ]
+    },
+    "ABB (Azərbaycan Beynəlxalq Bankı)": {
+      "USD": [
+        1.697,
+        1.703
+      ],
+      "EUR": [
+        1.8789,
+        1.9348
+      ]
+    },
+    "Amrahbank": {
+      "USD": [
+        1.699,
+        1.701
+      ],
+      "EUR": [
+        1.925,
+        1.94
+      ]
+    }
+  },
+  "loans": {
+    "Yelo Bank": [
+      [
+        "Əmanət təminatlı kredit",
+        10,
+        20000
+      ],
+      [
+        "İstehlak krediti",
+        12,
+        50000
+      ],
+      [
+        "Onlayn kredit",
+        12,
+        50000
+      ],
+      [
+        "Daşınmaz əmlak girov krediti",
+        14,
+        100000
+      ]
+    ],
+    "ABB (Azərbaycan Beynəlxalq Bankı)": [
+      [
+        "Əmanətçi nağd krediti",
+        5,
+        50000
+      ],
+      [
+        "Pensiya Krediti",
+        20,
+        20000
+      ],
+      [
+        "Əmək haqqı krediti",
+        20,
+        20000
+      ],
+      [
+        "Kart üzrə kredit limiti",
+        24,
+        5000
+      ],
+      [
+        "Əmanətçi kredit limiti",
+        28,
+        50000
+      ]
+    ],
+    "AccessBank": [
+      [
+        "Zəmanətli kredit",
+        3,
+        100000
+      ],
+      [
+        "AKİA kreditləri",
+        7,
+        200000
+      ],
+      [
+        "Nağd Kredit",
+        19,
+        30000
+      ]
+    ],
+    "Bank BTB": [
+      [
+        "Daşınmaz əmlak təminatlı kredit",
+        16,
+        70000
+      ],
+      [
+        "Nağd Pul krediti",
+        18,
+        30000
+      ],
+      [
+        "Lombard krediti",
+        20,
+        15000
+      ],
+      [
+        "Daşınmaz əmlak təminatlı xüsusi kredit",
+        23,
+        70000
+      ],
+      [
+        "Qızıl təminatlı kredit xətti",
+        27,
+        10000
+      ]
+    ],
+    "Bank of Baku": [
+      [
+        "50.000 AZN-dək Nağd Pul krediti",
+        9.9,
+        50000
+      ],
+      [
+        "Çox al, az ödə!",
+        9.9,
+        50000
+      ],
+      [
+        "Kreditini bizə gətir",
+        9.9,
+        50000
+      ],
+      [
+        "Səhiyyə işçilərinə özəl komissiyasız kredit",
+        10.9,
+        50000
+      ],
+      [
+        "Dövlət qulluqçularına özəl kredit",
+        10.9,
+        50000
+      ],
+      [
+        "Təhsil işçilərinə özəl KOMİSSİYASIZ kredit",
+        10.9,
+        50000
+      ],
+      [
+        "Neft-qaz işçilərinə özəl KOMİSSİYASIZ kredit",
+        10.9,
+        50000
+      ],
+      [
+        "KOMİSSİYASIZ kredit",
+        10.9,
+        50000
+      ],
+      [
+        "Pensiyaçılara özəl kredit",
+        12.9,
+        50000
+      ],
+      [
+        "Təminatlı istehlak krediti",
+        14,
+        70000
+      ],
+      [
+        "Daşınmaz əmlak krediti",
+        15,
+        100000
+      ],
+      [
+        "Təhsil haqqı krediti",
+        16,
+        20000
+      ],
+      [
+        "5%-dək endirimlə lombard krediti",
+        19,
+        50000
+      ],
+      [
+        "Lombard krediti",
+        24,
+        50000
+      ]
+    ],
+    "Bank Respublika": [
+      [
+        "Əmanət təminatı ilə kredit",
+        5,
+        50000
+      ],
+      [
+        "Nağd pul krediti",
+        16,
+        30000
+      ],
+      [
+        "Təhsil haqqı krediti",
+        20,
+        10000
+      ],
+      [
+        "Daşınmaz əmlak krediti",
+        23,
+        50000
+      ],
+      [
+        "Lombard krediti",
+        26,
+        30000
+      ],
+      [
+        "Valyuta əsasında kredit",
+        30,
+        30000
+      ]
+    ],
+    "Expressbank": [
+      [
+        "Nağd istehlak krediti (Təminatsız)",
+        17,
+        30000
+      ],
+      [
+        "Nağd istehlak krediti (Təminatlı)",
+        22,
+        40000
+      ],
+      [
+        "QIZIL TƏMİNATLI KREDİT",
+        24,
+        15000
+      ]
+    ],
+    "Kapital Bank": [
+      [
+        "Əmanət təminatlı kredit",
+        5,
+        10000
+      ],
+      [
+        "Gündəlik Tələbat Krediti",
+        20,
+        20000
+      ],
+      [
+        "Təminatlı manat krediti",
+        25,
+        10000
+      ]
+    ],
+    "Turan Bank": [
+      [
+        "İstehlak kreditləri",
+        12.5,
+        30000
+      ],
+      [
+        "Lombard kreditləri",
+        20,
+        null
+      ]
+    ],
+    "Unibank": [
+      [
+        "Refinans krediti",
+        17,
+        15000
+      ],
+      [
+        "Nağd kreditlər",
+        18,
+        20000
+      ],
+      [
+        "Əmək haqqı krediti",
+        18,
+        20000
+      ]
+    ],
+    "VTB Bank (Azərbaycan)": [
+      [
+        "Əmanət girovlu kredit",
+        3,
+        150000
+      ],
+      [
+        "Nağd kredit",
+        18,
+        10000
+      ]
+    ],
+    "Xalq Bank": [
+      [
+        "Təhsil krediti",
+        15,
+        100000
+      ],
+      [
+        "İstehlak",
+        16,
+        100000
+      ],
+      [
+        "Təmir",
+        16,
+        100000
+      ],
+      [
+        "Məvacib +",
+        18,
+        null
+      ]
+    ],
+    "Yapı Kredi Bank Azərbaycan": [
+      [
+        "Əmək haqqı krediti",
+        15,
+        10000
+      ],
+      [
+        "Neftçi krediti",
+        17,
+        10000
+      ],
+      [
+        "İT və Telekomminikasiya krediti",
+        17,
+        10000
+      ],
+      [
+        "Təkrar müştəri krediti",
+        18,
+        10000
+      ],
+      [
+        "Səyahət Krediti",
+        19,
+        10000
+      ],
+      [
+        "Yeni müştəri krediti",
+        19.9,
+        10000
+      ],
+      [
+        "Sürətli Kredit",
+        20,
+        5000
+      ]
+    ]
+  }
+}
