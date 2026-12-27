@@ -10,6 +10,7 @@ import MarkdownView from './MarkdownView.jsx';
 import PageToc from './PageToc.jsx';
 import { canRead, isVisibleNode } from '../auth.js';
 import CourseGrid from './CourseGrid.jsx';
+import { LessonQuestions, InterviewQuestions } from './CommunityPage.jsx';
 import { useDone, toggleDone } from '../progress.js';
 import { levelForPath } from '../data/roadmaps.js';
 
@@ -63,7 +64,16 @@ export default function DocPage() {
 
   // Hər kursun kök səhifəsi iki panelli (sol: bölmələr/səviyyələr, sağ: detal kartları) görünüşdə açılır
   if (node?.type === 'folder' && node.path === params.section) {
-    return <CourseGrid course={node} />;
+    return (
+      <>
+        {node.path === 'algorithms' && (
+          <div className="cm-course-iv">
+            <InterviewQuestions topic="algorithms" />
+          </div>
+        )}
+        <CourseGrid course={node} />
+      </>
+    );
   }
 
   return (
@@ -97,6 +107,11 @@ export default function DocPage() {
         {!node && <p className="notice">{t('notFound')}</p>}
         {forbidden && <p className="notice">{t('forbidden')}</p>}
         {filePath && <MarkdownView key={filePath} filePath={filePath} onHeadings={setHeadings} />}
+        {node?.type === 'folder' && !filePath && (
+          <Link to={`/community?topic=${encodeURIComponent(path)}`} className="cm-doc-link">
+            💬 Bu bölmə üzrə suallar və müzakirə
+          </Link>
+        )}
         {nextFile && (
           <div className="next-lesson-wrap">
             <Link to={routeUrl(nextFile.path)} className="next-lesson">
@@ -105,6 +120,8 @@ export default function DocPage() {
             </Link>
           </div>
         )}
+        {path.split('/')[0] === 'algorithms' && !forbidden && <InterviewQuestions topic={path} />}
+        {filePath && <LessonQuestions topic={path} />}
         {node?.type === 'folder' && !filePath && (
           <>
             <h1>{trTitle(node.title, lang)}</h1>
