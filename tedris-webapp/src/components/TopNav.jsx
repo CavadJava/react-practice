@@ -81,6 +81,12 @@ export default function TopNav() {
       >
         Interview
       </Link>
+      <Link
+        to="/community"
+        className={`nav-group-btn nav-interview${location.pathname.startsWith('/community') ? ' active' : ''}`}
+      >
+        Community
+      </Link>
 
       <div className="nav-right">
         <LangSwitch />

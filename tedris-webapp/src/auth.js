@@ -64,6 +64,11 @@ export function profileLabel() {
   return who ? `Dragon ${who}` : 'Dragon';
 }
 
+// Bearer token for other backend services (community-service).
+export function authToken() {
+  return session?.token || null;
+}
+
 export function isAdmin() {
   return Boolean(session && ADMIN_ROLES.includes(session.role));
 }
@@ -159,10 +164,22 @@ function revokeQuietly(token) {
 }
 
 export async function login(identifier, password) {
-  const data = await identityFetch('/api/v1/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ identifier, password }),
-  });
+  const attempt = (extra) =>
+    identityFetch('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, password, ...extra }),
+    });
+  // Accounts created by this site's signup are product accounts: identity
+  // finds them only when the interview product_id is sent. Try the plain
+  // login first (admins, global accounts), then the product-scoped one.
+  let data;
+  try {
+    data = await attempt({});
+  } catch (e) {
+    data = await attempt({ product_id: INTERVIEW_PRODUCT_ID }).catch(() => {
+      throw e;
+    });
+  }
   if (!(await hasInterviewAccess(data.token))) {
     revokeQuietly(data.token);
     throw new Error('Bu hesabın interview layihəsinə icazəsi yoxdur');
