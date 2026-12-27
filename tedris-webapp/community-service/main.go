@@ -107,6 +107,17 @@ func main() {
 		return
 	}
 
+	// community-service move-topic <old> <new>: re-points posts after a lesson
+	// file was moved in the course tree, including the lesson link in answers.
+	if len(os.Args) == 4 && os.Args[1] == "move-topic" {
+		n, err := moveTopic(os.Args[2], os.Args[3])
+		if err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("moved %d posts: %s -> %s", n, os.Args[2], os.Args[3])
+		return
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/community/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /api/community/posts", authed(listPosts))
@@ -1133,4 +1144,21 @@ func cors(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// moveTopic renames an exact topic and rewrites "/old" lesson links in the
+// post body and model answer (the lesson URL equals "/" + topic).
+func moveTopic(oldT, newT string) (int64, error) {
+	oldT, newT = strings.Trim(oldT, "/"), strings.Trim(newT, "/")
+	if oldT == "" || newT == "" || len(newT) > 200 {
+		return 0, fmt.Errorf("invalid topic")
+	}
+	res, err := db.Exec(`UPDATE posts SET topic = ?,
+		body = REPLACE(body, '/' || ? || ')', '/' || ? || ')'),
+		model_answer = REPLACE(REPLACE(model_answer, '/' || ? || ')', '/' || ? || ')'), '[/' || ? || ']', '[/' || ? || ']')
+		WHERE topic = ?`, newT, oldT, newT, oldT, newT, oldT, newT, oldT)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }

@@ -445,3 +445,17 @@ func TestEmptyRepliesIsList(t *testing.T) {
 		t.Fatal("replies must be []", o)
 	}
 }
+
+func TestMoveTopic(t *testing.T) {
+	h := setup(t)
+	admin := tok("a1", "admin")
+	do(h, "POST", "/api/community/posts", admin, `{"topic":"algorithms/praktika/lab-x","title":"T","body":"b","kind":"interview","difficulty":"junior","model_answer":"cavab\\n\\n📖 Dərs: [/algorithms/praktika/lab-x](/algorithms/praktika/lab-x)"}`)
+	if n, err := moveTopic("algorithms/praktika/lab-x", "algorithms/praktika/junior/lab-x"); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	_, o := do(h, "GET", "/api/community/posts/1", admin, "")
+	d := o["data"].(map[string]any)
+	if d["topic"] != "algorithms/praktika/junior/lab-x" || !strings.Contains(d["model_answer"].(string), "[/algorithms/praktika/junior/lab-x](/algorithms/praktika/junior/lab-x)") {
+		t.Fatal(d["topic"], d["model_answer"])
+	}
+}
