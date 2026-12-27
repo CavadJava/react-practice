@@ -96,6 +96,16 @@ func main() {
 	if err = migrate(); err != nil {
 		log.Fatal(err)
 	}
+	// community-service import-interviews <file.json>: one-off admin import
+	// of interview questions, run on the server (no HTTP, no credentials).
+	if len(os.Args) == 3 && os.Args[1] == "import-interviews" {
+		n, skipped, err := importInterviews(os.Args[2])
+		if err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("imported %d, skipped %d (already present)", n, skipped)
+		return
+	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/community/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
@@ -111,6 +121,7 @@ func main() {
 	mux.HandleFunc("PUT /api/community/posts/{id}", authed(editPost))
 	mux.HandleFunc("PUT /api/community/replies/{id}", authed(editReply))
 	mux.HandleFunc("POST /api/community/posts/{id}/solve", authed(solvePost))
+	mux.HandleFunc("PUT /api/community/replies/{id}/review", authed(reviewReply))
 	mux.HandleFunc("GET /api/community/stats", authed(getStats))
 	mux.HandleFunc("GET /api/community/me", authed(getMe))
 	mux.HandleFunc("PUT /api/community/me", authed(updateMe))
@@ -250,11 +261,16 @@ type post struct {
 	Liked      bool    `json:"liked"`
 	EditedAt   string  `json:"edited_at,omitempty"`
 	SolvedID   int64   `json:"solved_reply_id,omitempty"`
+	Kind       string  `json:"kind"`
+	Difficulty string  `json:"difficulty,omitempty"`
+	Model      string  `json:"model_answer,omitempty"`
+	ModelHid   bool    `json:"model_answer_hidden,omitempty"`
 	Views      int     `json:"view_count"`
 	Saved      bool    `json:"bookmarked"`
+	Answered   bool    `json:"answered_by_me"`
 	CanDelete  bool    `json:"can_delete"`
 	CanEdit    bool    `json:"can_edit"`
-	ReplyList  []reply `json:"replies,omitempty"`
+	ReplyList  []reply `json:"replies,omitempty"` // getPost always sends [] (see getPostJSON)
 }
 
 type reply struct {
@@ -266,6 +282,9 @@ type reply struct {
 	CreatedAt  string `json:"created_at"`
 	EditedAt   string `json:"edited_at,omitempty"`
 	Accepted   bool   `json:"accepted"`
+	Score      int    `json:"score,omitempty"`
+	Feedback   string `json:"feedback,omitempty"`
+	ReviewedAt string `json:"reviewed_at,omitempty"`
 	CanDelete  bool   `json:"can_delete"`
 	CanEdit    bool   `json:"can_edit"`
 }
@@ -276,22 +295,39 @@ const postCols = `p.id, p.topic, p.title, p.body, p.author_id, p.author_name,
   (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
   EXISTS(SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = ?),
   COALESCE(p.edited_at, ''), COALESCE(p.solved_reply_id, 0),
+  p.kind, p.difficulty, p.model_answer,
   (SELECT COUNT(*) FROM views v WHERE v.post_id = p.id) AS view_count,
-  EXISTS(SELECT 1 FROM bookmarks b WHERE b.post_id = p.id AND b.user_id = ?)`
+  EXISTS(SELECT 1 FROM bookmarks b WHERE b.post_id = p.id AND b.user_id = ?),
+  EXISTS(SELECT 1 FROM replies ar WHERE ar.post_id = p.id AND ar.author_id = ?)`
 
 func scanPost(row interface{ Scan(...any) error }, u user) (post, error) {
 	var p post
-	err := row.Scan(&p.ID, &p.Topic, &p.Title, &p.Body, &p.AuthorID, &p.AuthorName, &p.AuthorNick, &p.CreatedAt, &p.Replies, &p.Likes, &p.Liked, &p.EditedAt, &p.SolvedID, &p.Views, &p.Saved)
+	err := row.Scan(&p.ID, &p.Topic, &p.Title, &p.Body, &p.AuthorID, &p.AuthorName, &p.AuthorNick, &p.CreatedAt, &p.Replies, &p.Likes, &p.Liked, &p.EditedAt, &p.SolvedID, &p.Kind, &p.Difficulty, &p.Model, &p.Views, &p.Saved, &p.Answered)
 	p.CanDelete = u.Admin || p.AuthorID == u.ID
 	p.CanEdit = u.Admin || p.AuthorID == u.ID
+	// No extra query here: scanPost runs while rows are open on the single
+	// connection, so a nested query would deadlock.
+	if err == nil && p.Kind == "interview" && !u.Admin && p.Model != "" && !p.Answered {
+		// The model answer opens only after the candidate has answered.
+		p.Model, p.ModelHid = "", true
+	}
 	return p, err
 }
 
 // GET /posts?topic=&author=&q=&sort=new|top|unanswered|solved&offset=&limit=
 func listPosts(w http.ResponseWriter, r *http.Request, u user) {
 	qs := r.URL.Query()
-	var conds []string
-	var args []any
+	conds := []string{`p.kind = ?`}
+	args := []any{"question"}
+	if qs.Get("kind") == "interview" {
+		args[0] = "interview"
+		if d := qs.Get("difficulty"); d != "" {
+			conds = append(conds, `p.difficulty = ?`)
+			args = append(args, d)
+		}
+	} else if qs.Get("kind") == "all" {
+		conds, args = nil, nil
+	}
 	if a := qs.Get("author"); a != "" {
 		conds = append(conds, `p.author_id = ?`)
 		args = append(args, a)
@@ -356,7 +392,7 @@ func listPosts(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	rows, err := db.Query(`SELECT `+postCols+` FROM posts p`+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`,
-		append(append(append([]any{u.ID, u.ID}, args...), orderArgs...), limit, offset)...)
+		append(append(append([]any{u.ID, u.ID, u.ID}, args...), orderArgs...), limit, offset)...)
 	if err != nil {
 		log.Print("list: ", err)
 		writeErr(w, 500, "db xətası")
@@ -399,7 +435,7 @@ func getPost(w http.ResponseWriter, r *http.Request, u user) {
 		_, _ = db.Exec(`INSERT INTO views(post_id, user_id, viewed_at) VALUES(?,?,?)
 			ON CONFLICT(post_id, user_id) DO UPDATE SET viewed_at = excluded.viewed_at`, id, u.ID, nowFine())
 	}
-	p, err := scanPost(db.QueryRow(`SELECT `+postCols+` FROM posts p WHERE p.id = ?`, u.ID, u.ID, id), u)
+	p, err := scanPost(db.QueryRow(`SELECT `+postCols+` FROM posts p WHERE p.id = ?`, u.ID, u.ID, u.ID, id), u)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeErr(w, 404, "post tapılmadı")
 		return
@@ -407,8 +443,17 @@ func getPost(w http.ResponseWriter, r *http.Request, u user) {
 		writeErr(w, 500, "db xətası")
 		return
 	}
-	rows, err := db.Query(`SELECT r.id, r.body, r.author_id, r.author_name, COALESCE(pr.nick, ''), r.created_at, COALESCE(r.edited_at, '')
-		FROM replies r LEFT JOIN profiles pr ON pr.user_id = r.author_id WHERE r.post_id = ? ORDER BY r.id`, id)
+	// Interview answers are private: a candidate sees only their own answer,
+	// admins see every answer.
+	rq := `SELECT r.id, r.body, r.author_id, r.author_name, COALESCE(pr.nick, ''), r.created_at, COALESCE(r.edited_at, ''),
+		COALESCE(r.score, 0), r.feedback, COALESCE(r.reviewed_at, '')
+		FROM replies r LEFT JOIN profiles pr ON pr.user_id = r.author_id WHERE r.post_id = ?`
+	rargs := []any{id}
+	if p.Kind == "interview" && !u.Admin {
+		rq += ` AND r.author_id = ?`
+		rargs = append(rargs, u.ID)
+	}
+	rows, err := db.Query(rq+` ORDER BY r.id`, rargs...)
 	if err != nil {
 		writeErr(w, 500, "db xətası")
 		return
@@ -417,24 +462,42 @@ func getPost(w http.ResponseWriter, r *http.Request, u user) {
 	p.ReplyList = []reply{}
 	for rows.Next() {
 		var rp reply
-		if err := rows.Scan(&rp.ID, &rp.Body, &rp.AuthorID, &rp.AuthorName, &rp.AuthorNick, &rp.CreatedAt, &rp.EditedAt); err != nil {
+		if err := rows.Scan(&rp.ID, &rp.Body, &rp.AuthorID, &rp.AuthorName, &rp.AuthorNick, &rp.CreatedAt, &rp.EditedAt, &rp.Score, &rp.Feedback, &rp.ReviewedAt); err != nil {
 			writeErr(w, 500, "db xətası")
 			return
 		}
 		rp.CanDelete = u.Admin || rp.AuthorID == u.ID
 		rp.CanEdit = u.Admin || rp.AuthorID == u.ID
+		if p.Kind == "interview" && !u.Admin && rp.ReviewedAt != "" {
+			// Graded answers are final for the candidate.
+			rp.CanEdit, rp.CanDelete = false, false
+		}
 		rp.Accepted = rp.ID == p.SolvedID
 		p.ReplyList = append(p.ReplyList, rp)
 	}
-	writeJSON(w, 200, p)
+	// omitempty would drop an empty list; the detail view always needs one.
+	out := map[string]any{}
+	b, _ := json.Marshal(p)
+	_ = json.Unmarshal(b, &out)
+	out["replies"] = p.ReplyList
+	writeJSON(w, 200, out)
 }
 
 func createPost(w http.ResponseWriter, r *http.Request, u user) {
-	var in struct{ Topic, Title, Body string }
+	var in struct {
+		Topic, Title, Body, Kind, Difficulty string
+		ModelAnswer                          string `json:"model_answer"`
+	}
 	if !readJSON(w, r, &in) {
 		return
 	}
 	in.Topic, in.Title, in.Body = strings.Trim(strings.TrimSpace(in.Topic), "/"), strings.TrimSpace(in.Title), strings.TrimSpace(in.Body)
+	if in.Kind == "" {
+		in.Kind = "question"
+	}
+	if !validInterview(w, u, in.Kind, in.Difficulty, in.ModelAnswer) {
+		return
+	}
 	switch {
 	case in.Topic == "" || len(in.Topic) > 300:
 		writeErr(w, 400, "mövzu seçilməyib")
@@ -446,14 +509,14 @@ func createPost(w http.ResponseWriter, r *http.Request, u user) {
 		writeErr(w, 400, "mətn 1–10000 simvol olmalıdır")
 		return
 	}
-	res, err := db.Exec(`INSERT INTO posts(topic, title, body, author_id, author_name, created_at) VALUES(?,?,?,?,?,?)`,
-		in.Topic, in.Title, in.Body, u.ID, u.Name, now())
+	res, err := db.Exec(`INSERT INTO posts(topic, title, body, author_id, author_name, created_at, kind, difficulty, model_answer) VALUES(?,?,?,?,?,?,?,?,?)`,
+		in.Topic, in.Title, in.Body, u.ID, u.Name, now(), in.Kind, in.Difficulty, strings.TrimSpace(in.ModelAnswer))
 	if err != nil {
 		writeErr(w, 500, "db xətası")
 		return
 	}
 	id, _ := res.LastInsertId()
-	p, _ := scanPost(db.QueryRow(`SELECT `+postCols+` FROM posts p WHERE p.id = ?`, u.ID, u.ID, id), u)
+	p, _ := scanPost(db.QueryRow(`SELECT `+postCols+` FROM posts p WHERE p.id = ?`, u.ID, u.ID, u.ID, id), u)
 	writeJSON(w, 201, p)
 }
 
@@ -471,8 +534,13 @@ func createReply(w http.ResponseWriter, r *http.Request, u user) {
 		writeErr(w, 400, "mətn 1–10000 simvol olmalıdır")
 		return
 	}
-	if !exists(`SELECT 1 FROM posts WHERE id = ?`, id) {
+	var kind string
+	if err := db.QueryRow(`SELECT kind FROM posts WHERE id = ?`, id).Scan(&kind); err != nil {
 		writeErr(w, 404, "post tapılmadı")
+		return
+	}
+	if kind == "interview" && exists(`SELECT 1 FROM replies WHERE post_id = ? AND author_id = ?`, id, u.ID) {
+		writeErr(w, 409, "bu suala artıq cavab vermisiniz — cavabınızı redaktə edin")
 		return
 	}
 	res, err := db.Exec(`INSERT INTO replies(post_id, body, author_id, author_name, created_at) VALUES(?,?,?,?,?)`, id, in.Body, u.ID, u.Name, now())
@@ -548,6 +616,110 @@ func toggleLike(w http.ResponseWriter, r *http.Request, u user) {
 	writeJSON(w, 200, map[string]any{"liked": liked, "like_count": count})
 }
 
+// ---------- interview ----------
+
+var difficulties = map[string]bool{"junior": true, "middle": true, "senior": true}
+
+// validInterview: only admins create interview questions; they need a difficulty.
+func validInterview(w http.ResponseWriter, u user, kind, difficulty, model string) bool {
+	switch kind {
+	case "question":
+		return true
+	case "interview":
+		if !u.Admin {
+			writeErr(w, 403, "interview sualını yalnız admin verə bilər")
+			return false
+		}
+		if !difficulties[difficulty] {
+			writeErr(w, 400, "çətinlik junior, middle və ya senior olmalıdır")
+			return false
+		}
+		if len([]rune(model)) > 10000 {
+			writeErr(w, 400, "nümunə cavab ən çox 10000 simvol ola bilər")
+			return false
+		}
+		return true
+	}
+	writeErr(w, 400, "yanlış post növü")
+	return false
+}
+
+// PUT /replies/{id}/review {score 1–5, feedback}: an admin grades a
+// candidate's interview answer; score 0 removes the grade.
+func reviewReply(w http.ResponseWriter, r *http.Request, u user) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if !u.Admin {
+		writeErr(w, 403, "yalnız admin qiymətləndirə bilər")
+		return
+	}
+	var in struct {
+		Score    int    `json:"score"`
+		Feedback string `json:"feedback"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	in.Feedback = strings.TrimSpace(in.Feedback)
+	if in.Score < 0 || in.Score > 5 || len([]rune(in.Feedback)) > 5000 {
+		writeErr(w, 400, "bal 1–5, rəy ən çox 5000 simvol olmalıdır")
+		return
+	}
+	if !exists(`SELECT 1 FROM replies re JOIN posts p ON p.id = re.post_id WHERE re.id = ? AND p.kind = 'interview'`, id) {
+		writeErr(w, 404, "interview cavabı tapılmadı")
+		return
+	}
+	var err error
+	if in.Score == 0 {
+		_, err = db.Exec(`UPDATE replies SET score = NULL, feedback = '', reviewed_at = NULL WHERE id = ?`, id)
+	} else {
+		_, err = db.Exec(`UPDATE replies SET score = ?, feedback = ?, reviewed_at = ? WHERE id = ?`, in.Score, in.Feedback, now(), id)
+	}
+	if err != nil {
+		writeErr(w, 500, "db xətası")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"id": id, "score": in.Score, "feedback": in.Feedback})
+}
+
+// importInterviews inserts interview questions authored by a system
+// "interviewer" account. Questions already present (same topic + title)
+// are skipped, so the import can be re-run safely.
+func importInterviews(path string) (int, int, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0, 0, err
+	}
+	var items []struct {
+		Topic, Title, Body, Difficulty string
+		ModelAnswer                    string `json:"model_answer"`
+	}
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return 0, 0, err
+	}
+	const authorID, authorName = "system:interviewer", "Interviewer"
+	ensureProfile(authorID, "interviewer")
+	n, skipped := 0, 0
+	for _, it := range items {
+		if !difficulties[it.Difficulty] || it.Topic == "" || it.Title == "" || it.Body == "" ||
+			len([]rune(it.Title)) > 200 || len([]rune(it.Body)) > 10000 || len([]rune(it.ModelAnswer)) > 10000 {
+			return n, skipped, fmt.Errorf("invalid item %q", it.Title)
+		}
+		if exists(`SELECT 1 FROM posts WHERE kind = 'interview' AND topic = ? AND title = ?`, it.Topic, it.Title) {
+			skipped++
+			continue
+		}
+		if _, err := db.Exec(`INSERT INTO posts(topic, title, body, author_id, author_name, created_at, kind, difficulty, model_answer)
+			VALUES(?,?,?,?,?,?,'interview',?,?)`, it.Topic, it.Title, it.Body, authorID, authorName, now(), it.Difficulty, it.ModelAnswer); err != nil {
+			return n, skipped, err
+		}
+		n++
+	}
+	return n, skipped, nil
+}
+
 // ---------- bookmarks / activity ----------
 
 func toggleBookmark(w http.ResponseWriter, r *http.Request, u user) {
@@ -605,6 +777,12 @@ func migrate() error {
 		{"posts", "edited_at TEXT"},
 		{"posts", "solved_reply_id INTEGER"},
 		{"replies", "edited_at TEXT"},
+		{"posts", "kind TEXT NOT NULL DEFAULT 'question'"},
+		{"posts", "difficulty TEXT NOT NULL DEFAULT ''"},
+		{"posts", "model_answer TEXT NOT NULL DEFAULT ''"},
+		{"replies", "score INTEGER"},
+		{"replies", "feedback TEXT NOT NULL DEFAULT ''"},
+		{"replies", "reviewed_at TEXT"},
 	} {
 		col := strings.Fields(c[1])[0]
 		if !exists(`SELECT 1 FROM pragma_table_info('`+c[0]+`') WHERE name = ?`, col) {
@@ -627,7 +805,10 @@ func editPost(w http.ResponseWriter, r *http.Request, u user) {
 	if !ok {
 		return
 	}
-	var in struct{ Title, Body string }
+	var in struct {
+		Title, Body, Difficulty string
+		ModelAnswer             *string `json:"model_answer"`
+	}
 	if !readJSON(w, r, &in) {
 		return
 	}
@@ -648,6 +829,19 @@ func editPost(w http.ResponseWriter, r *http.Request, u user) {
 	if _, err := db.Exec(`UPDATE posts SET title = ?, body = ?, edited_at = ? WHERE id = ?`, in.Title, in.Body, now(), id); err != nil {
 		writeErr(w, 500, "db xətası")
 		return
+	}
+	var kind string
+	_ = db.QueryRow(`SELECT kind FROM posts WHERE id = ?`, id).Scan(&kind)
+	if kind == "interview" && u.Admin {
+		if in.Difficulty != "" {
+			if !validInterview(w, u, kind, in.Difficulty, "") {
+				return
+			}
+			_, _ = db.Exec(`UPDATE posts SET difficulty = ? WHERE id = ?`, in.Difficulty, id)
+		}
+		if in.ModelAnswer != nil {
+			_, _ = db.Exec(`UPDATE posts SET model_answer = ? WHERE id = ?`, strings.TrimSpace(*in.ModelAnswer), id)
+		}
 	}
 	getPost(w, r, u)
 }
@@ -673,6 +867,10 @@ func editReply(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	if author != u.ID && !u.Admin {
 		writeErr(w, 403, "yalnız müəllif və ya admin redaktə edə bilər")
+		return
+	}
+	if !u.Admin && exists(`SELECT 1 FROM replies WHERE id = ? AND reviewed_at IS NOT NULL`, id) {
+		writeErr(w, 403, "cavab qiymətləndirilib, artıq dəyişmək olmur")
 		return
 	}
 	ts := now()
@@ -703,6 +901,10 @@ func solvePost(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	if author != u.ID && !u.Admin {
 		writeErr(w, 403, "yalnız sualın müəllifi cavabı qəbul edə bilər")
+		return
+	}
+	if exists(`SELECT 1 FROM posts WHERE id = ? AND kind = 'interview'`, id) {
+		writeErr(w, 400, "interview suallarında cavablar bal ilə qiymətləndirilir")
 		return
 	}
 	var val any

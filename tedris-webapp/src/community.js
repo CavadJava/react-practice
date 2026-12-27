@@ -34,11 +34,14 @@ export const listPosts = (opts = {}) => {
   const s = qs.toString();
   return call(`/posts${s ? `?${s}` : ''}`);
 };
-export const getPost = (id) => call(`/posts/${id}`);
-export const createPost = (topic, title, body) =>
-  call('/posts', { method: 'POST', body: JSON.stringify({ topic, title, body }) });
-export const editPost = (id, title, body) =>
-  call(`/posts/${id}`, { method: 'PUT', body: JSON.stringify({ title, body }) });
+export const getPost = (id) => call(`/posts/${id}`).then((p) => ({ ...p, replies: p.replies || [] }));
+// extra: { kind: 'interview', difficulty, model_answer } for admin interview questions
+export const createPost = (topic, title, body, extra = {}) =>
+  call('/posts', { method: 'POST', body: JSON.stringify({ topic, title, body, ...extra }) });
+export const editPost = (id, title, body, extra = {}) =>
+  call(`/posts/${id}`, { method: 'PUT', body: JSON.stringify({ title, body, ...extra }) });
+export const reviewReply = (id, score, feedback) =>
+  call(`/replies/${id}/review`, { method: 'PUT', body: JSON.stringify({ score, feedback }) });
 export const deletePost = (id) => call(`/posts/${id}`, { method: 'DELETE' });
 export const createReply = (id, body) =>
   call(`/posts/${id}/replies`, { method: 'POST', body: JSON.stringify({ body }) });

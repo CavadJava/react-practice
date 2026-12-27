@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { sections, nodesByPath, flatFiles, routeUrl } from '../data/content.js';
-import { isVisibleNode, canRead } from '../auth.js';
+import { isVisibleNode, canRead, isAdmin } from '../auth.js';
 import * as api from '../community.js';
 import { getTemplates, saveTemplates, resetTemplates, fillTemplate } from '../communityTemplates.js';
 
@@ -27,7 +27,20 @@ const MINE = [
   { id: 'viewed', icon: '👁', label: 'Baxdıqlarım', empty: 'Açdığınız suallar burada görünəcək.' },
   { id: 'liked', icon: '♥', label: 'Bəyəndiklərim', empty: 'Bəyəndiyiniz suallar burada görünəcək.' },
   { id: 'saved', icon: '🔖', label: 'Saxladıqlarım', empty: 'Sualı sonra oxumaq üçün “Saxla” düyməsini basın.' },
+  { id: 'interview', icon: '🎤', label: 'Interview cavablarım', empty: 'Hələ heç bir interview sualına cavab verməmisiniz.' },
 ];
+
+export const LEVELS = [
+  { id: 'junior', label: 'Junior' },
+  { id: 'middle', label: 'Middle' },
+  { id: 'senior', label: 'Senior' },
+];
+const levelLabel = (id) => LEVELS.find((l) => l.id === id)?.label || id;
+
+function LevelBadge({ level }) {
+  if (!level) return null;
+  return <span className={`cm-level ${level}`}>{levelLabel(level)}</span>;
+}
 
 // ---------- helpers ----------
 
@@ -577,8 +590,10 @@ function TopicPicker({ value, onChange, compact = false }) {
 
 // ---------- composer ----------
 
-export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = false, label = '+ Sual ver' }) {
+export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = false, label = '+ Sual ver', interview = false }) {
   const [open, setOpen] = useState(autoOpen);
+  const [level, setLevel] = useState('middle');
+  const [model, setModel] = useState('');
   const [t, setT] = useState(topic || '');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -610,9 +625,10 @@ export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = 
     if (tplTitle && title.trim() === tplTitle.trim() && title.includes('…')) return setErr('Başlıqdakı “…” yerlərini öz sualınıza uyğun düzəldin.');
     setBusy(true);
     try {
-      const p = await api.createPost(t, title, body);
+      const p = await api.createPost(t, title, body, interview ? { kind: 'interview', difficulty: level, model_answer: model } : {});
       setTitle('');
       setBody('');
+      setModel('');
       setTplBody('');
       setTplTitle('');
       setOpen(autoOpen);
@@ -654,7 +670,7 @@ export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = 
           value={body}
           onChange={setBody}
           onSubmit={submit}
-          templateKind="post"
+          templateKind={interview ? undefined : 'post'}
           topic={topicParts(t).lesson || topicParts(t).section}
           onTemplate={(tp) => {
             setTplBody(tp.body);
@@ -663,13 +679,35 @@ export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = 
               setTplTitle(tp.title);
             }
           }}
-          placeholder="Nə etməyə çalışırsınız, nə gözləyirdiniz və nə alındı? Kodu və xəta mesajını əlavə edin."
+          placeholder={
+            interview
+              ? 'Tapşırığın şərti, giriş/çıxış nümunələri, məhdudiyyətlər…'
+              : 'Nə etməyə çalışırsınız, nə gözləyirdiniz və nə alındı? Kodu və xəta mesajını əlavə edin.'
+          }
         />
       </div>
+      {interview && (
+        <>
+          <div className="cm-field">
+            <span className="cm-label">Çətinlik</span>
+            <div className="cm-seg cm-levels" role="radiogroup" aria-label="Çətinlik">
+              {LEVELS.map((l) => (
+                <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? 'on' : ''} onClick={() => setLevel(l.id)}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="cm-field">
+            <label className="cm-label" htmlFor="cm-model">Nümunə cavab <span className="cm-hint">(namizəd öz cavabını göndərəndən sonra görür)</span></label>
+            <Editor id="cm-model" value={model} onChange={setModel} rows={6} placeholder="Gözlənilən həll, mürəkkəblik (Big-O), edge case-lər…" />
+          </div>
+        </>
+      )}
       {err && <p className="cm-error" role="alert">{err}</p>}
       <div className="cm-actions">
         <button type="button" className="cm-btn ghost" onClick={close}>Ləğv et</button>
-        <button type="submit" className="cm-btn primary" disabled={busy}>{busy ? 'Paylaşılır…' : 'Sualı paylaş'}</button>
+        <button type="submit" className="cm-btn primary" disabled={busy}>{busy ? 'Paylaşılır…' : interview ? 'Interview sualını paylaş' : 'Sualı paylaş'}</button>
       </div>
     </form>
   );
@@ -679,6 +717,35 @@ export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = 
 
 export function PostItem({ post: p, onChange, showTopic = true }) {
   const solved = Boolean(p.solved_reply_id);
+  if (p.kind === 'interview') {
+    return (
+      <li className="cm-post iv">
+        <div className="cm-post-stats">
+          <LikeButton post={p} onChange={onChange} />
+          <Link to={`/community/post/${p.id}`} className={`cm-answers${p.answered_by_me ? ' solved' : ''}`} title={p.answered_by_me ? 'Cavab vermisiniz' : 'Cavab verin'}>
+            <strong>{p.answered_by_me ? '✓' : '🎤'}</strong>
+            <span>{p.answered_by_me ? 'cavab' : 'cavabla'}</span>
+          </Link>
+        </div>
+        <div className="cm-post-main">
+          <div className="cm-post-top">
+            <LevelBadge level={p.difficulty} />
+            <Link to={`/community/post/${p.id}`} className="cm-post-title">{p.title}</Link>
+            <SaveButton post={p} onChange={onChange} />
+          </div>
+          <p className="cm-excerpt">{plain(p.body)}</p>
+          <div className="cm-post-meta">
+            {showTopic && <TopicBadge topic={p.topic} />}
+            <span className="cm-post-by">
+              {isAdmin() && <span className="cm-views">{p.reply_count} namizəd</span>}
+              <Time iso={p.created_at} />
+              <span className="cm-views" title={`${p.view_count} baxış`}>👁 {p.view_count}</span>
+            </span>
+          </div>
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="cm-post">
       <div className="cm-post-stats">
@@ -846,6 +913,9 @@ function Home() {
   const sort = params.get('sort') || 'new';
   const q = params.get('q') || '';
   const mine = MINE.find((m) => m.id === params.get('mine'));
+  const iv = params.get('kind') === 'interview' || mine?.id === 'interview';
+  const level = params.get('level') || '';
+  const admin = isAdmin();
   const [search, setSearch] = useState(q);
   const [asking, setAsking] = useState(params.get('ask') === '1');
   const navigate = useNavigate();
@@ -876,16 +946,38 @@ function Home() {
     <div className="cm-shell">
       <header className="cm-hero">
         <div>
-          <h1>{mine ? `${mine.icon} ${mine.label}` : 'Community'}</h1>
-          <p>{mine ? <Link to="/community">← Bütün suallara qayıt</Link> : 'Dərslər üzrə sual ver, təcrübəni paylaş, başqalarına kömək et.'}</p>
+          <h1>{mine ? `${mine.icon} ${mine.label}` : iv ? '🎤 Interview' : 'Community'}</h1>
+          <p>
+            {mine ? (
+              <Link to="/community">← Bütün suallara qayıt</Link>
+            ) : iv ? (
+              'Interviewer sual verir, siz cavabınızı yazırsınız. Cavabınızı yalnız siz və interviewer görür.'
+            ) : (
+              'Dərslər üzrə sual ver, təcrübəni paylaş, başqalarına kömək et.'
+            )}
+          </p>
         </div>
-        <button type="button" className="cm-btn primary lg" onClick={ask}>+ Sual ver</button>
+        {(!iv || admin) && (
+          <button type="button" className="cm-btn primary lg" onClick={ask}>{iv ? '+ Interview sualı' : '+ Sual ver'}</button>
+        )}
       </header>
 
       <div className="cm-grid">
         <section className="cm-main">
-          {asking && (
-            <NewPost autoOpen topic={topic} onCancel={() => setAsking(false)} onCreated={(p) => navigate(`/community/post/${p.id}`)} />
+          {!mine && (
+            <div className="cm-kind" role="tablist" aria-label="Bölmə">
+              <button type="button" role="tab" aria-selected={!iv} className={!iv ? 'on' : ''} onClick={() => set({ kind: '', level: '', sort: '' })}>💬 Suallar</button>
+              <button type="button" role="tab" aria-selected={iv} className={iv ? 'on' : ''} onClick={() => set({ kind: 'interview', sort: '' })}>🎤 Interview</button>
+            </div>
+          )}
+          {asking && (!iv || admin) && (
+            <NewPost
+              autoOpen
+              interview={iv}
+              topic={topic || (iv ? 'algorithms' : '')}
+              onCancel={() => setAsking(false)}
+              onCreated={(p) => navigate(`/community/post/${p.id}`)}
+            />
           )}
 
           <div className="cm-filters">
@@ -902,8 +994,22 @@ function Home() {
             <TopicPicker compact value={topic} onChange={(t) => set({ topic: t })} />
           </div>
 
+          {iv && (
+            <div className="cm-chips cm-levelbar">
+              {[{ id: '', label: 'Bütün səviyyələr' }, ...LEVELS].map((l) => (
+                <button key={l.id || 'all'} type="button" className={`cm-level-chip ${l.id}${level === l.id ? ' on' : ''}`} onClick={() => set({ level: l.id })}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="cm-tabs" role="tablist">
-            {(mine && ['viewed', 'saved'].includes(mine.id) ? [{ id: 'new', label: mine.id === 'viewed' ? 'Son baxılan' : 'Son saxlanılan' }, ...SORTS.slice(1)] : SORTS).map((s) => (
+            {(mine && ['viewed', 'saved'].includes(mine.id)
+              ? [{ id: 'new', label: mine.id === 'viewed' ? 'Son baxılan' : 'Son saxlanılan' }, ...SORTS.slice(1)]
+              : iv
+                ? SORTS.filter((s) => !['unanswered', 'solved'].includes(s.id))
+                : SORTS
+            ).map((s) => (
               <button key={s.id} type="button" role="tab" aria-selected={sort === s.id} className={sort === s.id ? 'on' : ''} onClick={() => set({ sort: s.id })}>
                 {s.label}
               </button>
@@ -929,12 +1035,16 @@ function Home() {
           )}
 
           <Feed
-            query={{ topic, sort, q, mine: mine?.id }}
+            query={
+              mine?.id === 'interview'
+                ? { topic, sort, q, mine: 'answered', kind: 'interview' }
+                : { topic, sort, q, mine: mine?.id, kind: iv ? 'interview' : undefined, difficulty: iv ? level : undefined }
+            }
             empty={
               <Empty
                 title={q ? 'Heç nə tapılmadı' : mine && sort === 'new' ? 'Siyahı boşdur' : sort === 'unanswered' ? 'Cavabsız sual yoxdur 🎉' : 'Hələ sual yoxdur'}
                 text={q ? 'Başqa açar söz yoxlayın və ya sualı özünüz verin.' : mine ? mine.empty : 'Bu mövzuda ilk sualı siz verin.'}
-                action={<button type="button" className="cm-btn primary" onClick={ask}>Sual ver</button>}
+                action={(!iv || admin) && <button type="button" className="cm-btn primary" onClick={ask}>{iv ? 'Interview sualı ver' : 'Sual ver'}</button>}
               />
             }
           />
@@ -947,7 +1057,7 @@ function Home() {
 
 // ---------- post detail ----------
 
-function InlineEdit({ initialTitle, initialBody, withTitle, onSave, onCancel }) {
+function InlineEdit({ initialTitle, initialBody, withTitle, onSave, onCancel, level, onLevel }) {
   const [title, setTitle] = useState(initialTitle || '');
   const [body, setBody] = useState(initialBody);
   const [busy, setBusy] = useState(false);
@@ -965,6 +1075,15 @@ function InlineEdit({ initialTitle, initialBody, withTitle, onSave, onCancel }) 
   return (
     <div className="cm-inline-edit">
       {withTitle && <input className="cm-input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} aria-label="Başlıq" />}
+      {level && (
+        <div className="cm-seg cm-levels" role="radiogroup" aria-label="Çətinlik">
+          {LEVELS.map((l) => (
+            <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? 'on' : ''} onClick={() => onLevel(l.id)}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+      )}
       <Editor value={body} onChange={setBody} onSubmit={save} rows={6} />
       {err && <p className="cm-error">{err}</p>}
       <div className="cm-actions">
@@ -1027,6 +1146,275 @@ function Answer({ r, canAccept, onAccept, onDelete, onSaved }) {
         </div>
       )}
     </li>
+  );
+}
+
+// ---------- interview ----------
+
+function Stars({ value, onChange, size = 22 }) {
+  const [hover, setHover] = useState(0);
+  const shown = hover || value;
+  return (
+    <span className="cm-stars" role={onChange ? 'radiogroup' : 'img'} aria-label={`${value} / 5`} onMouseLeave={() => setHover(0)}>
+      {[1, 2, 3, 4, 5].map((n) =>
+        onChange ? (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} bal`}
+            style={{ fontSize: size }}
+            className={n <= shown ? 'on' : ''}
+            onMouseEnter={() => setHover(n)}
+            onClick={() => onChange(n === value ? 0 : n)}
+          >
+            ★
+          </button>
+        ) : (
+          <span key={n} style={{ fontSize: size }} className={n <= value ? 'on' : ''}>★</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+const SCORE_TEXT = ['', 'Zəif', 'Kafi', 'Yaxşı', 'Çox yaxşı', 'Əla'];
+
+function ScoreCard({ r }) {
+  if (!r.score) return <div className="cm-pending">⏳ Cavabınız interviewer tərəfindən qiymətləndirilməyi gözləyir.</div>;
+  return (
+    <div className="cm-scorecard">
+      <div className="cm-scorecard-head">
+        <Stars value={r.score} />
+        <strong>{r.score}/5 · {SCORE_TEXT[r.score]}</strong>
+        <Time iso={r.reviewed_at} />
+      </div>
+      {r.feedback && <Md>{r.feedback}</Md>}
+    </div>
+  );
+}
+
+// Admin: grade one candidate answer.
+function ReviewBox({ r, onSaved }) {
+  const [score, setScore] = useState(r.score || 0);
+  const [feedback, setFeedback] = useState(r.feedback || '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [ok, setOk] = useState(false);
+  const dirty = score !== (r.score || 0) || feedback !== (r.feedback || '');
+  return (
+    <div className="cm-review">
+      <div className="cm-review-head">
+        <span className="cm-label">Qiymət</span>
+        <Stars value={score} onChange={setScore} />
+        <span className="cm-meta">{score ? `${score}/5 · ${SCORE_TEXT[score]}` : 'seçilməyib'}</span>
+      </div>
+      <Editor value={feedback} onChange={setFeedback} rows={3} placeholder="Rəy: güclü tərəflər, nəyi yaxşılaşdırmaq olar, mürəkkəblik…" />
+      {err && <p className="cm-error">{err}</p>}
+      <div className="cm-actions">
+        {ok && !dirty && <span className="cm-ok">✓ Saxlanıldı</span>}
+        <button
+          type="button"
+          className="cm-btn primary"
+          disabled={busy || !dirty}
+          onClick={async () => {
+            setBusy(true);
+            setErr('');
+            try {
+              const res = await api.reviewReply(r.id, score, feedback);
+              onSaved({ ...r, score: res.score, feedback: res.feedback, reviewed_at: res.score ? new Date().toISOString() : '' });
+              setOk(true);
+            } catch (e) {
+              setErr(e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {score ? 'Qiymətləndir' : r.score ? 'Qiyməti sil' : 'Qiymətləndir'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ModelAnswer({ post, setPost }) {
+  const admin = isAdmin();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(post.model_answer || '');
+  if (post.model_answer_hidden) {
+    return <div className="cm-locked">🔒 Nümunə cavab siz öz cavabınızı göndərəndən sonra açılacaq.</div>;
+  }
+  if (!post.model_answer && !admin) return null;
+  return (
+    <details className="cm-model" open={admin}>
+      <summary>📘 Nümunə cavab</summary>
+      {editing ? (
+        <div className="cm-inline-edit">
+          <Editor value={text} onChange={setText} rows={6} />
+          <div className="cm-actions">
+            <button type="button" className="cm-btn ghost" onClick={() => setEditing(false)}>Ləğv et</button>
+            <button
+              type="button"
+              className="cm-btn primary"
+              onClick={async () => {
+                setPost(await api.editPost(post.id, post.title, post.body, { model_answer: text }));
+                setEditing(false);
+              }}
+            >
+              Yadda saxla
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {post.model_answer ? <Md>{post.model_answer}</Md> : <p className="cm-meta">Nümunə cavab yazılmayıb.</p>}
+          {admin && (
+            <button type="button" className="cm-act" onClick={() => { setText(post.model_answer || ''); setEditing(true); }}>
+              ✎ Nümunə cavabı redaktə et
+            </button>
+          )}
+        </>
+      )}
+    </details>
+  );
+}
+
+function InterviewAnswers({ post, setPost, topic }) {
+  const admin = isAdmin();
+  const [answer, setAnswer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const updateReply = (nr) => setPost((p) => ({ ...p, replies: p.replies.map((x) => (x.id === nr.id ? nr : x)) }));
+  const removeReply = async (rid) => {
+    if (!window.confirm('Cavabınız silinsin?')) return;
+    try {
+      await api.deleteReply(rid);
+      setPost(await api.getPost(post.id));
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  const send = async () => {
+    if (answer.trim().length < 2) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await api.createReply(post.id, answer);
+      setAnswer('');
+      // refetch: the model answer opens now that we have answered
+      setPost(await api.getPost(post.id));
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (admin) {
+    const graded = post.replies.filter((r) => r.score).length;
+    return (
+      <>
+        <ModelAnswer post={post} setPost={setPost} />
+        <h2 className="cm-section-h">
+          Namizədlərin cavabları ({post.replies.length}) <span className="cm-meta">· {graded} qiymətləndirilib</span>
+        </h2>
+        {err && <p className="cm-error">{err}</p>}
+        {post.replies.length === 0 ? (
+          <Empty title="Hələ cavab yoxdur" text="Namizədlər cavab yazanda burada görünəcək." />
+        ) : (
+          <ul className="cm-answers-list">
+            {post.replies.map((r) => (
+              <li key={r.id} className={`cm-answer${r.score ? ' graded' : ''}`} id={`answer-${r.id}`}>
+                <div className="cm-answer-head">
+                  <Author nick={r.author_nick} name={r.author_name} withAvatar size={28} />
+                  <Time iso={r.created_at} edited={r.edited_at} />
+                  {r.score ? <span className="cm-scorepill">★ {r.score}/5</span> : <span className="cm-scorepill wait">gözləyir</span>}
+                </div>
+                <Md>{r.body}</Md>
+                <ReviewBox r={r} onSaved={updateReply} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
+
+  const mineReply = post.replies[0];
+  return (
+    <>
+      {mineReply ? (
+        <>
+          <h2 className="cm-section-h">Sizin cavabınız</h2>
+          <ul className="cm-answers-list">
+            <Answer r={mineReply} canAccept={false} onAccept={() => {}} onDelete={removeReply} onSaved={updateReply} />
+          </ul>
+          <ScoreCard r={mineReply} />
+        </>
+      ) : (
+        <form
+          className="cm-composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <label className="cm-label" htmlFor="cm-ivans">Cavabınız</label>
+          <p className="cm-private">🔒 Cavabınızı yalnız siz və interviewer görür. Hər suala bir cavab verilir; qiymətləndirilənə qədər redaktə edə bilərsiniz.</p>
+          <Editor
+            id="cm-ivans"
+            value={answer}
+            onChange={setAnswer}
+            onSubmit={send}
+            rows={8}
+            templateKind="reply"
+            topic={topic}
+            placeholder="Yanaşmanızı izah edin, kodu yazın, zaman/yaddaş mürəkkəbliyini göstərin."
+          />
+          {err && <p className="cm-error" role="alert">{err}</p>}
+          <div className="cm-actions">
+            <button type="submit" className="cm-btn primary" disabled={busy || answer.trim().length < 2}>
+              {busy ? 'Göndərilir…' : 'Cavabı göndər'}
+            </button>
+          </div>
+        </form>
+      )}
+      <ModelAnswer post={post} setPost={setPost} />
+    </>
+  );
+}
+
+// Shown on algorithms pages: interview questions for that topic.
+export function InterviewQuestions({ topic }) {
+  const [state, setState] = useAsync(() => api.listPosts({ topic, kind: 'interview', limit: 5 }), [topic]);
+  const items = state.data?.items || [];
+  const total = state.data?.total || 0;
+  if (!state.loading && !total && !isAdmin()) return null;
+  return (
+    <section className="cm-lesson cm-ivblock">
+      <div className="cm-lesson-head">
+        <h2>🎤 Interview sualları {total > 0 && <span className="cm-pill">{total}</span>}</h2>
+        <Link to={`/community?kind=interview&topic=${encodeURIComponent(topic)}`}>Hamısına bax →</Link>
+      </div>
+      {isAdmin() && (
+        <NewPost key={topic} topic={topic} fixed interview label="Interview sualı ver (admin)…" onCreated={(p) => setState((s) => ({ ...s, data: { items: [p, ...items], total: total + 1 } }))} />
+      )}
+      {state.loading ? (
+        <Skeleton rows={1} />
+      ) : state.error ? (
+        <p className="cm-error">{state.error}</p>
+      ) : items.length === 0 ? (
+        <p className="cm-meta">Bu mövzuda hələ interview sualı yoxdur.</p>
+      ) : (
+        <ul className="cm-feed">
+          {items.map((p) => (
+            <PostItem key={p.id} post={p} showTopic={false} onChange={(np) => setState((s) => ({ ...s, data: { ...s.data, items: items.map((x) => (x.id === np.id ? np : x)) } }))} />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -1121,7 +1509,16 @@ function PostDetail({ id }) {
         <section className="cm-main">
           <article className="cm-question">
             <div className="cm-q-head">
-              {post.solved_reply_id ? <span className="cm-status solved">✓ Həll edilib</span> : <span className="cm-status open">Açıq sual</span>}
+              {post.kind === 'interview' ? (
+                <span className="cm-status-row">
+                  <span className="cm-status iv">🎤 Interview</span>
+                  <LevelBadge level={post.difficulty} />
+                </span>
+              ) : post.solved_reply_id ? (
+                <span className="cm-status solved">✓ Həll edilib</span>
+              ) : (
+                <span className="cm-status open">Açıq sual</span>
+              )}
               <h1>{post.title}</h1>
               <div className="cm-q-meta">
                 <Author nick={post.author_nick} name={post.author_name} withAvatar size={28} />
@@ -1143,6 +1540,8 @@ function PostDetail({ id }) {
                   setPost(await api.editPost(post.id, title, body));
                   setEditing(false);
                 }}
+                level={post.kind === 'interview' && isAdmin() ? post.difficulty : undefined}
+                onLevel={async (d) => setPost(await api.editPost(post.id, post.title, post.body, { difficulty: d }))}
               />
             ) : (
               <Md>{post.body}</Md>
@@ -1159,6 +1558,10 @@ function PostDetail({ id }) {
             )}
           </article>
 
+          {post.kind === 'interview' ? (
+            <InterviewAnswers post={post} setPost={setPost} topic={parts.lesson || parts.section} />
+          ) : (
+          <>
           <h2 className="cm-section-h">{post.replies.length ? `${post.replies.length} cavab` : 'Hələ cavab yoxdur'}</h2>
           {err && <p className="cm-error" role="alert">{err}</p>}
           {post.replies.length > 0 && (
@@ -1200,6 +1603,8 @@ function PostDetail({ id }) {
               </button>
             </div>
           </form>
+          </>
+          )}
         </section>
         <Sidebar />
       </div>

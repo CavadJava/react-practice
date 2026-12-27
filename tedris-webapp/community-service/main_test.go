@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -55,6 +56,7 @@ func setup(t *testing.T) http.Handler {
 	mux.HandleFunc("DELETE /api/community/replies/{id}", authed(deleteReply))
 	mux.HandleFunc("POST /api/community/posts/{id}/solve", authed(solvePost))
 	mux.HandleFunc("GET /api/community/stats", authed(getStats))
+	mux.HandleFunc("PUT /api/community/replies/{id}/review", authed(reviewReply))
 	mux.HandleFunc("POST /api/community/posts/{id}/bookmark", authed(toggleBookmark))
 	mux.HandleFunc("GET /api/community/me/activity", authed(getActivity))
 	mux.HandleFunc("GET /api/community/me", authed(getMe))
@@ -319,5 +321,127 @@ func TestAdminModeration(t *testing.T) {
 	}
 	if c, _ := do(h, "DELETE", "/api/community/posts/1", admin, ""); c != 204 {
 		t.Fatal("admin delete post", c)
+	}
+}
+
+func TestInterview(t *testing.T) {
+	h := setup(t)
+	admin, c1, c2 := tok("adm", "admin"), tok("c1", "user"), tok("c2", "user")
+	body := `{"kind":"interview","difficulty":"middle","topic":"algorithms","title":"Two Sum","body":"O(n) həll?","model_answer":"HashMap"}`
+	if c, _ := do(h, "POST", "/api/community/posts", c1, body); c != 403 {
+		t.Fatal("non-admin creates interview", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts", admin, `{"kind":"interview","difficulty":"x","topic":"a","title":"t","body":"b"}`); c != 400 {
+		t.Fatal("bad difficulty", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts", admin, body); c != 201 {
+		t.Fatal("admin creates", c)
+	}
+	do(h, "POST", "/api/community/posts", c1, `{"topic":"algorithms","title":"Adi sual","body":"b"}`)
+
+	if _, o := do(h, "GET", "/api/community/posts", c1, ""); len(items(o)) != 1 || items(o)[0].(map[string]any)["kind"] != "question" {
+		t.Fatal("default feed hides interview", o)
+	}
+	_, o := do(h, "GET", "/api/community/posts?kind=interview&difficulty=middle", c1, "")
+	if len(items(o)) != 1 {
+		t.Fatal("interview list", o)
+	}
+	if p := items(o)[0].(map[string]any); p["model_answer"] != nil || p["model_answer_hidden"] != true {
+		t.Fatal("model hidden before answering", p)
+	}
+	if _, o = do(h, "GET", "/api/community/posts?kind=interview&difficulty=senior", c1, ""); len(items(o)) != 0 {
+		t.Fatal("difficulty filter")
+	}
+
+	if c, _ := do(h, "POST", "/api/community/posts/1/replies", c1, `{"body":"HashMap ilə"}`); c != 201 {
+		t.Fatal("c1 answers", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts/1/replies", c1, `{"body":"ikinci"}`); c != 409 {
+		t.Fatal("one answer per candidate", c)
+	}
+	do(h, "POST", "/api/community/posts/1/replies", c2, `{"body":"iki dövr"}`)
+
+	_, o = do(h, "GET", "/api/community/posts/1", c1, "")
+	d := o["data"].(map[string]any)
+	if rs := d["replies"].([]any); len(rs) != 1 || rs[0].(map[string]any)["author_id"] != "c1" {
+		t.Fatal("c1 sees only own answer", rs)
+	}
+	if d["model_answer"] != "HashMap" {
+		t.Fatal("model visible after answering", d)
+	}
+	_, o = do(h, "GET", "/api/community/posts/1", c2, "")
+	if rs := o["data"].(map[string]any)["replies"].([]any); len(rs) != 1 || rs[0].(map[string]any)["author_id"] != "c2" {
+		t.Fatal("c2 sees only own", rs)
+	}
+	_, o = do(h, "GET", "/api/community/posts/1", admin, "")
+	if rs := o["data"].(map[string]any)["replies"].([]any); len(rs) != 2 {
+		t.Fatal("admin sees all", rs)
+	}
+
+	if c, _ := do(h, "PUT", "/api/community/replies/1/review", c2, `{"score":5}`); c != 403 {
+		t.Fatal("non-admin review", c)
+	}
+	if c, _ := do(h, "PUT", "/api/community/replies/1/review", admin, `{"score":6}`); c != 400 {
+		t.Fatal("score range", c)
+	}
+	if c, _ := do(h, "PUT", "/api/community/replies/1/review", admin, `{"score":4,"feedback":"Yaxşı, edge case-ləri unutmusan"}`); c != 200 {
+		t.Fatal("review", c)
+	}
+	_, o = do(h, "GET", "/api/community/posts/1", c1, "")
+	r := o["data"].(map[string]any)["replies"].([]any)[0].(map[string]any)
+	if r["score"].(float64) != 4 || r["feedback"] == nil || r["can_edit"] != false || r["can_delete"] != false {
+		t.Fatal("graded answer locked", r)
+	}
+	if c, _ := do(h, "PUT", "/api/community/replies/1", c1, `{"body":"dəyişdim"}`); c != 403 {
+		t.Fatal("edit after review", c)
+	}
+	if c, _ := do(h, "PUT", "/api/community/replies/2", c2, `{"body":"dəyişdim"}`); c != 200 {
+		t.Fatal("edit before review", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts/1/solve", admin, `{"reply_id":1}`); c != 400 {
+		t.Fatal("solve not for interview", c)
+	}
+	if c, _ := do(h, "PUT", "/api/community/posts/1", admin, `{"title":"Two Sum","body":"b","difficulty":"senior","model_answer":"yeni"}`); c != 200 {
+		t.Fatal("admin edits interview", c)
+	}
+	if _, o = do(h, "GET", "/api/community/posts?kind=interview&mine=answered", c2, ""); len(items(o)) != 1 {
+		t.Fatal("my interview answers", o)
+	}
+}
+
+func TestImportInterviews(t *testing.T) {
+	h := setup(t)
+	f := t.TempDir() + "/iv.json"
+	os.WriteFile(f, []byte(`[{"topic":"algorithms/interview/junior","title":"Big-O nədir?","body":"**Sual:** Big-O nədir?","difficulty":"junior","model_answer":"Cavab"},
+	  {"topic":"algorithms/interview/senior","title":"LRU","body":"b","difficulty":"senior","model_answer":"m"}]`), 0o600)
+	if n, s, err := importInterviews(f); err != nil || n != 2 || s != 0 {
+		t.Fatal("import", n, s, err)
+	}
+	if n, s, err := importInterviews(f); err != nil || n != 0 || s != 2 {
+		t.Fatal("re-import idempotent", n, s, err)
+	}
+	c1 := tok("c1", "user")
+	_, o := do(h, "GET", "/api/community/posts?kind=interview&topic=algorithms", c1, "")
+	if len(items(o)) != 2 {
+		t.Fatal("listed", o)
+	}
+	p := items(o)[0].(map[string]any)
+	if p["author_nick"] != "interviewer" || p["model_answer_hidden"] != true {
+		t.Fatal("author/model hidden", p)
+	}
+	bad := t.TempDir() + "/bad.json"
+	os.WriteFile(bad, []byte(`[{"topic":"t","title":"x","body":"b","difficulty":"expert"}]`), 0o600)
+	if _, _, err := importInterviews(bad); err == nil {
+		t.Fatal("bad difficulty must fail")
+	}
+}
+
+func TestEmptyRepliesIsList(t *testing.T) {
+	h := setup(t)
+	a := tok("u1", "user")
+	do(h, "POST", "/api/community/posts", a, `{"topic":"t","title":"Sual","body":"b"}`)
+	_, o := do(h, "GET", "/api/community/posts/1", a, "")
+	if r, ok := o["data"].(map[string]any)["replies"].([]any); !ok || len(r) != 0 {
+		t.Fatal("replies must be []", o)
 	}
 }
