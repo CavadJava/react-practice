@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { sections, nodesByPath, flatFiles, routeUrl } from '../data/content.js';
+import { sections, nodesByPath, routeUrl } from '../data/content.js';
 import { isVisibleNode, canRead, isAdmin } from '../auth.js';
 import * as api from '../community.js';
 import { getTemplates, saveTemplates, resetTemplates, fillTemplate } from '../communityTemplates.js';
@@ -561,12 +561,43 @@ function Editor({ value, onChange, placeholder, rows = 7, onSubmit, id, template
   );
 }
 
+// Lesson <select> grouped by folder: "Kod Review › Junior › Ən çox soruşulan".
+// Each group starts with a "Hamısı" option (the folder path filters all of
+// its lessons), titles lose the repeated "Tapşırıq:" prefix and the coloured
+// difficulty dot becomes a word.
+const DOTS = { '🟢': 'asan', '🟡': 'orta', '🔴': 'çətin' };
+function lessonLabel(title) {
+  let t = title.replace(/^Tapşırıq:\s*/, '');
+  const dot = t.match(/\s*(🟢|🟡|🔴)\s*$/u);
+  if (dot) t = `${t.slice(0, dot.index)} · ${DOTS[dot[1]]}`;
+  return t;
+}
+// "🟢 Junior Kod Review Tapşırıqları" under "Kod Review" -> "Junior";
+// "🟢 Junior — Ən Çox Verilən 25 Sual" under "… › Junior" -> "Ən Çox Verilən 25 Sual".
+function folderLabel(title, trail) {
+  let t = title.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const parts = t.split(/\s+—\s+/);
+  t = parts.length > 1 && trail.some((x) => x === parts[0].trim()) ? parts.slice(1).join(' — ') : parts[0];
+  for (const x of trail) if (t !== x && t.includes(x)) t = t.replace(x, '').trim();
+  t = t.replace(/\s*Tapşırıqları$/, '').trim();
+  return t || title;
+}
+function lessonGroups(section) {
+  const groups = [];
+  (function walk(nodes, trail, folderPath) {
+    const files = nodes.filter((n) => n.type === 'file' && canRead(n.path));
+    if (files.length) groups.push({ label: trail.join(' › ') || 'Ümumi', path: folderPath, items: files });
+    for (const n of nodes) if (n.type !== 'file' && n.children) walk(n.children, [...trail, folderLabel(n.title || n.name, trail)], n.path);
+  })(section.children || [], [], null);
+  return groups;
+}
+
 function TopicPicker({ value, onChange, compact = false }) {
   const visibleSections = useMemo(() => sections.filter(isVisibleNode), []);
   const sectionPath = value ? value.split('/')[0] : '';
-  const lessons = useMemo(() => {
+  const groups = useMemo(() => {
     const s = nodesByPath.get(sectionPath);
-    return s ? flatFiles(s).filter((f) => canRead(f.path)) : [];
+    return s ? lessonGroups(s) : [];
   }, [sectionPath]);
   return (
     <div className={`cm-topic${compact ? ' compact' : ''}`}>
@@ -579,8 +610,15 @@ function TopicPicker({ value, onChange, compact = false }) {
       {sectionPath && (
         <select aria-label="Dərs" value={value} onChange={(e) => onChange(e.target.value || sectionPath)}>
           <option value={sectionPath}>{compact ? 'Bütün dərslər' : 'Kurs üzrə ümumi sual'}</option>
-          {lessons.map((f) => (
-            <option key={f.path} value={f.path}>{f.title}</option>
+          {groups.map((g) => (
+            <optgroup key={g.label} label={`📁 ${g.label}`}>
+              {g.path && g.items.length > 1 && (
+                <option value={g.path}>Hamısı — {g.label.split(' › ').pop()} ({g.items.length})</option>
+              )}
+              {g.items.map((f) => (
+                <option key={f.path} value={f.path}>{lessonLabel(f.title)}</option>
+              ))}
+            </optgroup>
           ))}
         </select>
       )}
