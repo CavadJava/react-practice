@@ -1424,17 +1424,27 @@ function InterviewAnswers({ post, setPost, topic }) {
   );
 }
 
-// Shown on algorithms pages: interview questions for that topic.
+// Shown on course pages that have interview questions (algorithms,
+// arxitektura): that topic's questions, filterable by level.
+export const INTERVIEW_COURSES = ['algorithms', 'arxitektura'];
 export function InterviewQuestions({ topic }) {
-  const [state, setState] = useAsync(() => api.listPosts({ topic, kind: 'interview', limit: 5 }), [topic]);
+  const [level, setLevel] = useState('');
+  const [state, setState] = useAsync(() => api.listPosts({ topic, kind: 'interview', difficulty: level, limit: 5 }), [topic, level]);
   const items = state.data?.items || [];
   const total = state.data?.total || 0;
-  if (!state.loading && !total && !isAdmin()) return null;
+  if (!state.loading && !total && !level && !isAdmin()) return null;
   return (
     <section className="cm-lesson cm-ivblock">
       <div className="cm-lesson-head">
         <h2>🎤 Interview sualları {total > 0 && <span className="cm-pill">{total}</span>}</h2>
-        <Link to={`/community?kind=interview&topic=${encodeURIComponent(topic)}`}>Hamısına bax →</Link>
+        <Link to={`/community?kind=interview&topic=${encodeURIComponent(topic)}${level ? `&level=${level}` : ''}`}>Hamısına bax →</Link>
+      </div>
+      <div className="cm-chips cm-levelbar">
+        {[{ id: '', label: 'Hamısı' }, ...LEVELS].map((l) => (
+          <button key={l.id || 'all'} type="button" className={`cm-level-chip ${l.id}${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
+            {l.label}
+          </button>
+        ))}
       </div>
       {isAdmin() && (
         <NewPost key={topic} topic={topic} fixed interview label="Interview sualı ver (admin)…" onCreated={(p) => setState((s) => ({ ...s, data: { items: [p, ...items], total: total + 1 } }))} />
@@ -1444,7 +1454,7 @@ export function InterviewQuestions({ topic }) {
       ) : state.error ? (
         <p className="cm-error">{state.error}</p>
       ) : items.length === 0 ? (
-        <p className="cm-meta">Bu mövzuda hələ interview sualı yoxdur.</p>
+        <p className="cm-meta">{level ? 'Bu səviyyədə sual yoxdur.' : 'Bu mövzuda hələ interview sualı yoxdur.'}</p>
       ) : (
         <ul className="cm-feed">
           {items.map((p) => (

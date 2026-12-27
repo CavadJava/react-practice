@@ -10,7 +10,7 @@ import MarkdownView from './MarkdownView.jsx';
 import PageToc from './PageToc.jsx';
 import { canRead, isVisibleNode } from '../auth.js';
 import CourseGrid from './CourseGrid.jsx';
-import { LessonQuestions, InterviewQuestions } from './CommunityPage.jsx';
+import { LessonQuestions, InterviewQuestions, INTERVIEW_COURSES } from './CommunityPage.jsx';
 import { useDone, toggleDone } from '../progress.js';
 import { levelForPath } from '../data/roadmaps.js';
 
@@ -66,9 +66,9 @@ export default function DocPage() {
   if (node?.type === 'folder' && node.path === params.section) {
     return (
       <>
-        {node.path === 'algorithms' && (
+        {INTERVIEW_COURSES.includes(node.path) && (
           <div className="cm-course-iv">
-            <InterviewQuestions topic="algorithms" />
+            <InterviewQuestions topic={node.path} />
           </div>
         )}
         <CourseGrid course={node} />
@@ -120,7 +120,7 @@ export default function DocPage() {
             </Link>
           </div>
         )}
-        {path.split('/')[0] === 'algorithms' && !forbidden && <InterviewQuestions topic={path} />}
+        {INTERVIEW_COURSES.includes(path.split('/')[0]) && !forbidden && <InterviewQuestions topic={path} />}
         {filePath && <LessonQuestions topic={path} />}
         {node?.type === 'folder' && !filePath && (
           <>
