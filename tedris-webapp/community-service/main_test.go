@@ -459,3 +459,20 @@ func TestMoveTopic(t *testing.T) {
 		t.Fatal(d["topic"], d["model_answer"])
 	}
 }
+
+func TestLessonSort(t *testing.T) {
+	h := setup(t)
+	admin := tok("a1", "admin")
+	for _, x := range [][2]string{{"c/02-b", "junior"}, {"c/01-a", "senior"}, {"c/01-a", "junior"}} {
+		do(h, "POST", "/api/community/posts", admin, `{"topic":"`+x[0]+`","title":"Sual `+x[0]+` `+x[1]+`","body":"bbbbbbbbbbbbbbbb","kind":"interview","difficulty":"`+x[1]+`","model_answer":"m"}`)
+	}
+	_, o := do(h, "GET", "/api/community/posts?kind=interview&sort=lesson", admin, "")
+	var got []string
+	for _, it := range o["data"].(map[string]any)["items"].([]any) {
+		p := it.(map[string]any)
+		got = append(got, p["topic"].(string)+" "+p["difficulty"].(string))
+	}
+	if strings.Join(got, ",") != "c/01-a junior,c/01-a senior,c/02-b junior" {
+		t.Fatal(got)
+	}
+}

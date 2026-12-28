@@ -384,6 +384,10 @@ func listPosts(w http.ResponseWriter, r *http.Request, u user) {
 		order, orderArgs = `like_count * 2 + reply_count DESC, view_count DESC, p.id DESC`, nil
 	case "views":
 		order, orderArgs = `view_count DESC, p.id DESC`, nil
+	case "lesson":
+		// course order: lesson paths carry numeric prefixes (01-, 05-…), so
+		// topic order follows the course; within a lesson, insertion order.
+		order, orderArgs = `p.topic, CASE p.difficulty WHEN 'junior' THEN 0 WHEN 'middle' THEN 1 WHEN 'senior' THEN 2 ELSE 3 END, p.id`, nil
 	case "unanswered":
 		conds = append(conds, `NOT EXISTS(SELECT 1 FROM replies r WHERE r.post_id = p.id)`)
 	case "solved":

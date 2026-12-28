@@ -948,7 +948,7 @@ function Sidebar({ active = '' }) {
 function Home() {
   const [params, setParams] = useSearchParams();
   const topic = params.get('topic') || '';
-  const sort = params.get('sort') || 'new';
+  const sort = params.get('sort') || (params.get('kind') === 'interview' ? 'lesson' : 'new');
   const q = params.get('q') || '';
   const mine = MINE.find((m) => m.id === params.get('mine'));
   const iv = params.get('kind') === 'interview' || mine?.id === 'interview';
@@ -1045,7 +1045,7 @@ function Home() {
             {(mine && ['viewed', 'saved'].includes(mine.id)
               ? [{ id: 'new', label: mine.id === 'viewed' ? 'Son baxılan' : 'Son saxlanılan' }, ...SORTS.slice(1)]
               : iv
-                ? SORTS.filter((s) => !['unanswered', 'solved'].includes(s.id))
+                ? [{ id: 'lesson', label: '📚 Dərs sırası' }, ...SORTS.filter((s) => !['unanswered', 'solved'].includes(s.id))]
                 : SORTS
             ).map((s) => (
               <button key={s.id} type="button" role="tab" aria-selected={sort === s.id} className={sort === s.id ? 'on' : ''} onClick={() => set({ sort: s.id })}>
@@ -1429,7 +1429,7 @@ function InterviewAnswers({ post, setPost, topic }) {
 export const INTERVIEW_COURSES = ['algorithms', 'arxitektura'];
 export function InterviewQuestions({ topic }) {
   const [level, setLevel] = useState('');
-  const [state, setState] = useAsync(() => api.listPosts({ topic, kind: 'interview', difficulty: level, limit: 5 }), [topic, level]);
+  const [state, setState] = useAsync(() => api.listPosts({ topic, kind: 'interview', difficulty: level, sort: 'lesson', limit: 5 }), [topic, level]);
   const items = state.data?.items || [];
   const total = state.data?.total || 0;
   if (!state.loading && !total && !level && !isAdmin()) return null;
