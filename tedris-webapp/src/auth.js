@@ -89,6 +89,32 @@ export function isVisibleNode(node) {
   return (node.children || []).some(isVisibleNode);
 }
 
+// Grants change while a user is signed in (an admin opens the SQL course for
+// them, or takes it away): re-read them in the background so the menu, lesson
+// pages and community follow without signing in again.
+let refreshing = false;
+export async function refreshAccess() {
+  if (!session || refreshing) return;
+  refreshing = true;
+  try {
+    const access = await fetchAccess(session.token);
+    if (session && JSON.stringify(access) !== JSON.stringify(session.access)) writeSession({ ...session, access });
+  } catch {
+    /* offline or token expired: keep the current access */
+  } finally {
+    refreshing = false;
+  }
+}
+// Changes whenever the granted paths change (used to re-render the app).
+export function accessKey() {
+  return session ? JSON.stringify(session.access || {}) : '';
+}
+if (typeof window !== 'undefined') {
+  setTimeout(refreshAccess, 0);
+  setInterval(refreshAccess, 60_000);
+  window.addEventListener('focus', refreshAccess);
+}
+
 export function subscribe(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);

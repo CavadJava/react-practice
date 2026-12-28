@@ -7,25 +7,27 @@ import LoginPage from './components/LoginPage.jsx';
 import AdminPage from './components/AdminPage.jsx';
 import InterviewPage from './components/InterviewPage.jsx';
 import CommunityPage from './components/CommunityPage.jsx';
-import { isAuthenticated, subscribe, profileLabel } from './auth.js';
+import { isAuthenticated, subscribe, profileLabel, accessKey } from './auth.js';
 import { dailyLine } from './dailyLine.js';
 import FocusTimer from './components/FocusTimer.jsx';
 import FocusStats from './components/FocusStats.jsx';
 
 export default function App() {
   const authed = useSyncExternalStore(subscribe, isAuthenticated);
+  // new grants re-mount the pages so menus and lists pick them up
+  const access = useSyncExternalStore(subscribe, accessKey);
 
   if (!authed) return <LoginPage />;
 
   return (
     <>
-      <TopNav />
+      <TopNav key={access} />
       <div className="profile-bar">
         <strong>{profileLabel()}</strong>
         <span>{dailyLine()}</span>
         <FocusStats />
       </div>
-      <Routes>
+      <Routes key={access}>
         <Route path="/" element={<Home />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/interview" element={<InterviewPage />} />

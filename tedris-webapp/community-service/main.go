@@ -149,6 +149,53 @@ type user struct {
 	ID    string
 	Name  string
 	Admin bool
+	// course access, from identity /grants/me: All (admins) or granted
+	// content paths; a grant on a folder covers everything beneath it.
+	All   bool
+	Paths []string
+}
+
+// canRead: same rule as the site's menu (auth.js canRead).
+func (u user) canRead(topic string) bool {
+	if u.All {
+		return true
+	}
+	for _, g := range u.Paths {
+		if g = strings.Trim(g, "/"); g != "" && (topic == g || strings.HasPrefix(topic, g+"/")) {
+			return true
+		}
+	}
+	return false
+}
+
+// topicCond: SQL filter on p.topic for the caller's granted paths.
+func (u user) topicCond() (string, []any) {
+	if u.All {
+		return "", nil
+	}
+	var parts []string
+	var args []any
+	for _, g := range u.Paths {
+		if g = strings.Trim(g, "/"); g != "" {
+			parts = append(parts, `(p.topic = ? OR p.topic LIKE ? ESCAPE '\')`)
+			args = append(args, g, likeEscape(g)+"/%")
+		}
+	}
+	if len(parts) == 0 {
+		return "0", nil
+	}
+	return "(" + strings.Join(parts, " OR ") + ")", args
+}
+
+// postVisible writes 404 unless the post exists and its course is readable
+// (a hidden post looks the same as a missing one).
+func postVisible(w http.ResponseWriter, id int64, u user) bool {
+	var topic string
+	if err := db.QueryRow(`SELECT topic FROM posts WHERE id = ?`, id).Scan(&topic); err != nil || !u.canRead(topic) {
+		writeErr(w, 404, "post tapılmadı")
+		return false
+	}
+	return true
 }
 
 type cached struct {
@@ -198,6 +245,17 @@ func resolveUser(tok string) (user, error) {
 	if u.ID == "" {
 		return user{}, errors.New("token-də user_id yoxdur")
 	}
+	// fail closed: if grants cannot be read the user sees no course content
+	u.All = u.Admin
+	if !u.All {
+		var g struct {
+			All   bool     `json:"all"`
+			Paths []string `json:"paths"`
+		}
+		if err := identityGet("/api/v1/products/"+productID+"/grants/me", tok, &g); err == nil {
+			u.All, u.Paths = g.All, g.Paths
+		}
+	}
 	var p struct{ Name, Username string }
 	defer func() { ensureProfile(u.ID, p.Username) }()
 	_ = identityGet("/api/v1/users/"+u.ID, tok, &p)
@@ -212,7 +270,7 @@ func resolveUser(tok string) (user, error) {
 	if len(cache) > 5000 {
 		cache = map[string]cached{}
 	}
-	cache[tok] = cached{u, time.Now().Add(2 * time.Minute)}
+	cache[tok] = cached{u, time.Now().Add(time.Minute)}
 	cacheMu.Unlock()
 	return u, nil
 }
@@ -339,6 +397,10 @@ func listPosts(w http.ResponseWriter, r *http.Request, u user) {
 	} else if qs.Get("kind") == "all" {
 		conds, args = nil, nil
 	}
+	if c, a := u.topicCond(); c != "" {
+		conds = append(conds, c)
+		args = append(args, a...)
+	}
 	if a := qs.Get("author"); a != "" {
 		conds = append(conds, `p.author_id = ?`)
 		args = append(args, a)
@@ -450,6 +512,9 @@ func getPost(w http.ResponseWriter, r *http.Request, u user) {
 	if !ok {
 		return
 	}
+	if !postVisible(w, id, u) {
+		return
+	}
 	if r.Method == http.MethodGet && exists(`SELECT 1 FROM posts WHERE id = ?`, id) {
 		_, _ = db.Exec(`INSERT INTO views(post_id, user_id, viewed_at) VALUES(?,?,?)
 			ON CONFLICT(post_id, user_id) DO UPDATE SET viewed_at = excluded.viewed_at`, id, u.ID, nowFine())
@@ -517,6 +582,10 @@ func createPost(w http.ResponseWriter, r *http.Request, u user) {
 	if !validInterview(w, u, in.Kind, in.Difficulty, in.ModelAnswer) {
 		return
 	}
+	if in.Topic != "" && !u.canRead(in.Topic) {
+		writeErr(w, 403, "bu kursa icazəniz yoxdur")
+		return
+	}
 	switch {
 	case in.Topic == "" || len(in.Topic) > 300:
 		writeErr(w, 400, "mövzu seçilməyib")
@@ -542,6 +611,9 @@ func createPost(w http.ResponseWriter, r *http.Request, u user) {
 func createReply(w http.ResponseWriter, r *http.Request, u user) {
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !postVisible(w, id, u) {
 		return
 	}
 	var in struct{ Body string }
@@ -611,6 +683,9 @@ func deleteOwned(w http.ResponseWriter, r *http.Request, u user, table string) {
 func toggleLike(w http.ResponseWriter, r *http.Request, u user) {
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !postVisible(w, id, u) {
 		return
 	}
 	if !exists(`SELECT 1 FROM posts WHERE id = ?`, id) {
@@ -744,6 +819,9 @@ func importInterviews(path string) (int, int, error) {
 func toggleBookmark(w http.ResponseWriter, r *http.Request, u user) {
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !postVisible(w, id, u) {
 		return
 	}
 	if !exists(`SELECT 1 FROM posts WHERE id = ?`, id) {
@@ -905,6 +983,9 @@ func editReply(w http.ResponseWriter, r *http.Request, u user) {
 func solvePost(w http.ResponseWriter, r *http.Request, u user) {
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !postVisible(w, id, u) {
 		return
 	}
 	var in struct {

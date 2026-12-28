@@ -27,6 +27,20 @@ func setup(t *testing.T) http.Handler {
 			w.Write([]byte(`{"success":true,"data":{"access":"full"}}`))
 			return
 		}
+		if strings.HasSuffix(r.URL.Path, "/grants/me") {
+			// tokens whose user id starts with "sql" are granted only the SQL course
+			c := decodeClaims(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+			if strings.HasPrefix(c.UserID, "sql") {
+				w.Write([]byte(`{"success":true,"data":{"all":false,"paths":["oracle-sql-course"]}}`))
+				return
+			}
+			if strings.HasPrefix(c.UserID, "none") {
+				w.Write([]byte(`{"success":true,"data":{"all":false,"paths":[]}}`))
+				return
+			}
+			w.Write([]byte(`{"success":true,"data":{"all":true,"paths":[]}}`))
+			return
+		}
 		w.Write([]byte(`{"success":true,"data":{"name":"Ali","username":"Ali"}}`))
 	}))
 	t.Cleanup(fake.Close)
@@ -492,5 +506,34 @@ func TestUnviewed(t *testing.T) {
 	_, o = do(h, "GET", "/api/community/posts?kind=interview&mine=viewed&limit=1", u, "")
 	if o["data"].(map[string]any)["total"].(float64) != 1 {
 		t.Fatal(o)
+	}
+}
+
+func TestCourseGrants(t *testing.T) {
+	h := setup(t)
+	admin, sqlU, none := tok("a1", "admin"), tok("sql1", "user"), tok("none1", "user")
+	do(h, "POST", "/api/community/posts", admin, `{"topic":"oracle-sql-course/level 1/Basics+1","title":"SQL sualı burada","body":"bbbbbbbbbbbbbbbbbbbb"}`)
+	do(h, "POST", "/api/community/posts", admin, `{"topic":"kafka/05-core-keywords/producer","title":"Kafka sualı burada","body":"bbbbbbbbbbbbbbbbbbbb"}`)
+	count := func(tk string) float64 {
+		_, o := do(h, "GET", "/api/community/posts", tk, "")
+		return o["data"].(map[string]any)["total"].(float64)
+	}
+	if count(admin) != 2 || count(sqlU) != 1 || count(none) != 0 {
+		t.Fatal("list filter:", count(admin), count(sqlU), count(none))
+	}
+	if c, _ := do(h, "GET", "/api/community/posts/2", sqlU, ""); c != 404 {
+		t.Fatal("hidden post readable:", c)
+	}
+	if c, _ := do(h, "GET", "/api/community/posts/1", sqlU, ""); c != 200 {
+		t.Fatal("granted post:", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts/2/replies", sqlU, `{"body":"cavab"}`); c != 404 {
+		t.Fatal("reply to hidden post:", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts", sqlU, `{"topic":"kafka","title":"Kafka sualı verirəm","body":"bbbbbbbbbbbbbbbbbbbb"}`); c != 403 {
+		t.Fatal("post into hidden course:", c)
+	}
+	if c, _ := do(h, "POST", "/api/community/posts", sqlU, `{"topic":"oracle-sql-course","title":"SQL sualı verirəm","body":"bbbbbbbbbbbbbbbbbbbb"}`); c != 201 {
+		t.Fatal("post into granted course:", c)
 	}
 }
