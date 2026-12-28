@@ -476,3 +476,21 @@ func TestLessonSort(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestUnviewed(t *testing.T) {
+	h := setup(t)
+	admin, u := tok("a1", "admin"), tok("u1", "user")
+	for _, x := range []string{"c/01-a", "c/02-b"} {
+		do(h, "POST", "/api/community/posts", admin, `{"topic":"`+x+`","title":"Sual `+x+` junior","body":"bbbbbbbbbbbbbbbb","kind":"interview","difficulty":"junior","model_answer":"m"}`)
+	}
+	do(h, "GET", "/api/community/posts/1", u, "")
+	_, o := do(h, "GET", "/api/community/posts?kind=interview&mine=unviewed&sort=lesson&limit=1", u, "")
+	d := o["data"].(map[string]any)
+	if d["total"].(float64) != 1 || d["items"].([]any)[0].(map[string]any)["topic"] != "c/02-b" {
+		t.Fatal(d)
+	}
+	_, o = do(h, "GET", "/api/community/posts?kind=interview&mine=viewed&limit=1", u, "")
+	if o["data"].(map[string]any)["total"].(float64) != 1 {
+		t.Fatal(o)
+	}
+}

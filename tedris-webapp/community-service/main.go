@@ -373,6 +373,10 @@ func listPosts(w http.ResponseWriter, r *http.Request, u user) {
 		args = append(args, u.ID)
 		order = `(SELECT created_at FROM bookmarks b WHERE b.post_id = p.id AND b.user_id = ?) DESC, p.id DESC`
 		orderArgs = []any{u.ID}
+	case "unviewed":
+		// for "continue where you left off": combine with sort=lesson
+		conds = append(conds, `NOT EXISTS(SELECT 1 FROM views v WHERE v.post_id = p.id AND v.user_id = ?)`)
+		args = append(args, u.ID)
 	case "viewed":
 		conds = append(conds, `EXISTS(SELECT 1 FROM views v WHERE v.post_id = p.id AND v.user_id = ?)`)
 		args = append(args, u.ID)

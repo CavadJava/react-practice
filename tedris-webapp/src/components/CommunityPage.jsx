@@ -1032,6 +1032,7 @@ function Home() {
             <TopicPicker compact value={topic} onChange={(t) => set({ topic: t })} />
           </div>
 
+          {iv && <ResumeCard course={topic.split('/')[0]} />}
           {iv && (
             <div className="cm-chips cm-levelbar">
               {[{ id: '', label: 'Bütün səviyyələr' }, ...LEVELS].map((l) => (
@@ -1424,6 +1425,80 @@ function InterviewAnswers({ post, setPost, topic }) {
   );
 }
 
+// "Qaldığın yerdən davam et": per level, the last interview question the user
+// opened and the next one not yet opened (course/lesson order), with progress.
+// Views are recorded by the backend whenever a question is opened.
+export function ResumeCard({ course = '' }) {
+  const [state] = useAsync(
+    () =>
+      Promise.all(
+        LEVELS.map(async (l) => {
+          const base = { kind: 'interview', topic: course, difficulty: l.id, limit: 1 };
+          const [seen, next] = await Promise.all([api.listPosts({ ...base, mine: 'viewed' }), api.listPosts({ ...base, mine: 'unviewed', sort: 'lesson' })]);
+          const total = seen.total + next.total;
+          // position of the last opened question in lesson order (#22/25)
+          // "next" = the question after the last opened one; first unopened otherwise
+          let pos = 0;
+          let after = next.items[0];
+          if (seen.items[0] && total <= 50) {
+            const all = await api.listPosts({ ...base, sort: 'lesson', limit: 50 });
+            pos = all.items.findIndex((p) => p.id === seen.items[0].id) + 1;
+            if (pos) after = all.items[pos] || next.items[0];
+          }
+          return { level: l, last: seen.items[0], next: after, seen: seen.total, total, pos };
+        }),
+      ),
+    [course],
+  );
+  const rows = (state.data || []).filter((r) => r.total > 0);
+  if (state.loading || state.error || !rows.length || !rows.some((r) => r.seen > 0)) return null;
+  return (
+    <section className="cm-resume" aria-label="Qaldığın yerdən davam et">
+      <h3>▶ Qaldığın yerdən davam et</h3>
+      {rows.map((r) => (
+        <div key={r.level.id} className="cm-resume-row">
+          <span className={`cm-level ${r.level.id}`}>{r.level.label}</span>
+          <div className="cm-resume-prog" title={`${r.seen}/${r.total} baxılıb`}>
+            <i style={{ width: `${Math.round((r.seen / r.total) * 100)}%` }} />
+          </div>
+          <span className="cm-meta">{r.seen}/{r.total}</span>
+          <div className="cm-resume-links">
+            {r.last && <Link to={`/community/post/${r.last.id}`} className="cm-resume-last" title={r.last.title}>Son: {r.pos ? `#${r.pos}/${r.total} · ` : ''}{r.last.title}</Link>}
+            {r.next ? (
+              <Link to={`/community/post/${r.next.id}`} className="cm-resume-next" title={r.next.title}>{r.seen ? 'Növbəti →' : 'Başla →'}</Link>
+            ) : (
+              <span className="cm-meta">✓ hamısına baxılıb</span>
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// On an interview question: the next not-yet-opened question of the same
+// level in this course, in lesson order.
+function NextQuestion({ post }) {
+  // next question of the same level in course order: first within this
+  // lesson, then the first question of the following lessons
+  const [state] = useAsync(async () => {
+    const base = { kind: 'interview', difficulty: post.difficulty, sort: 'lesson' };
+    const here = await api.listPosts({ ...base, topic: post.topic, limit: 50 });
+    const i = here.items.findIndex((p) => p.id === post.id);
+    if (i >= 0 && here.items[i + 1]) return { next: here.items[i + 1], label: `${i + 2}/${here.total} · bu dərsdə` };
+    const course = await api.listPosts({ ...base, topic: post.topic.split('/')[0], mine: 'unviewed', limit: 1 });
+    return course.items[0] ? { next: course.items[0], label: `baxılmamış · ${course.total} qalıb` } : null;
+  }, [post.id]);
+  const r = state.data;
+  if (!r) return null;
+  return (
+    <Link to={`/community/post/${r.next.id}`} className="cm-next-q">
+      <span className="cm-meta">Növbəti {post.difficulty} sual ({r.label})</span>
+      <strong>{r.next.title} →</strong>
+    </Link>
+  );
+}
+
 // Shown on course pages that have interview questions (algorithms,
 // arxitektura): that topic's questions, filterable by level.
 export const INTERVIEW_COURSES = ['algorithms', 'arxitektura'];
@@ -1439,6 +1514,7 @@ export function InterviewQuestions({ topic }) {
         <h2>🎤 Interview sualları {total > 0 && <span className="cm-pill">{total}</span>}</h2>
         <Link to={`/community?kind=interview&topic=${encodeURIComponent(topic)}${level ? `&level=${level}` : ''}`}>Hamısına bax →</Link>
       </div>
+      <ResumeCard course={topic} />
       <div className="cm-chips cm-levelbar">
         {[{ id: '', label: 'Hamısı' }, ...LEVELS].map((l) => (
           <button key={l.id || 'all'} type="button" className={`cm-level-chip ${l.id}${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
@@ -1606,6 +1682,7 @@ function PostDetail({ id }) {
             )}
           </article>
 
+          {post.kind === 'interview' && <NextQuestion post={post} />}
           {post.kind === 'interview' ? (
             <InterviewAnswers post={post} setPost={setPost} topic={parts.lesson || parts.section} />
           ) : (
