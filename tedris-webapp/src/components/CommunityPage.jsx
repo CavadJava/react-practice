@@ -753,11 +753,12 @@ export function NewPost({ topic, onCreated, fixed = false, onCancel, autoOpen = 
 
 // ---------- feed ----------
 
-export function PostItem({ post: p, onChange, showTopic = true }) {
+export function PostItem({ post: p, onChange, showTopic = true, focus = false, num }) {
   const solved = Boolean(p.solved_reply_id);
   if (p.kind === 'interview') {
     return (
-      <li className="cm-post iv">
+      <li className={`cm-post iv${focus ? ' cm-focus' : ''}`} id={`post-${p.id}`}>
+        {num && <span className="cm-num">#{num}</span>}
         <div className="cm-post-stats">
           <LikeButton post={p} onChange={onChange} />
           <Link to={`/community/post/${p.id}`} className={`cm-answers${p.answered_by_me ? ' solved' : ''}`} title={p.answered_by_me ? 'Cavab vermisiniz' : 'Cavab verin'}>
@@ -816,23 +817,28 @@ export function PostItem({ post: p, onChange, showTopic = true }) {
   );
 }
 
-function Feed({ query, empty, showTopic = true }) {
+// start: initial offset (opening the list around a question); focusId is
+// highlighted and scrolled to; numbered=true shows #n (position in the list).
+function Feed({ query, empty, showTopic = true, start = 0, focusId, numbered = false }) {
   const [items, setItems] = useState([]);
+  const [from, setFrom] = useState(start);
+  const [prev, setPrev] = useState(false);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState('');
-  const key = JSON.stringify(query);
+  const key = JSON.stringify(query) + '|' + start;
 
   useEffect(() => {
     let live = true;
     setLoading(true);
     setErr('');
     api
-      .listPosts({ ...query, limit: PAGE })
+      .listPosts({ ...query, limit: PAGE, offset: start || undefined })
       .then((r) => {
         if (!live) return;
+        setFrom(start);
         setItems(r.items);
         setTotal(r.total);
         setHasMore(r.has_more);
@@ -848,7 +854,7 @@ function Feed({ query, empty, showTopic = true }) {
   const loadMore = async () => {
     setMore(true);
     try {
-      const r = await api.listPosts({ ...query, limit: PAGE, offset: items.length });
+      const r = await api.listPosts({ ...query, limit: PAGE, offset: from + items.length });
       setItems((l) => [...l, ...r.items.filter((p) => !l.some((x) => x.id === p.id))]);
       setHasMore(r.has_more);
     } catch (e) {
@@ -858,16 +864,39 @@ function Feed({ query, empty, showTopic = true }) {
     }
   };
 
+  const loadPrev = async () => {
+    setPrev(true);
+    try {
+      const off = Math.max(0, from - PAGE);
+      const r = await api.listPosts({ ...query, limit: from - off, offset: off || undefined });
+      setItems((l) => [...r.items.filter((p) => !l.some((x) => x.id === p.id)), ...l]);
+      setFrom(off);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setPrev(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!loading && focusId) document.getElementById(`post-${focusId}`)?.scrollIntoView({ block: 'center' });
+  }, [loading, focusId]);
+
   if (loading) return <Skeleton />;
   if (err) return <p className="cm-error" role="alert">{err}</p>;
   if (items.length === 0) return empty;
   const update = (np) => setItems((l) => l.map((x) => (x.id === np.id ? np : x)));
   return (
     <>
-      <p className="cm-count">{total} sual</p>
+      <p className="cm-count">{total} sual{from > 0 && ` · #${from + 1}-dən göstərilir`}</p>
+      {from > 0 && (
+        <button type="button" className="cm-btn ghost cm-more" onClick={loadPrev} disabled={prev}>
+          {prev ? 'Yüklənir…' : `↑ Əvvəlki suallar (${from})`}
+        </button>
+      )}
       <ul className="cm-feed">
-        {items.map((p) => (
-          <PostItem key={p.id} post={p} onChange={update} showTopic={showTopic} />
+        {items.map((p, i) => (
+          <PostItem key={p.id} post={p} onChange={update} showTopic={showTopic} focus={p.id === focusId} num={numbered ? from + i + 1 : undefined} />
         ))}
       </ul>
       {hasMore && (
@@ -953,6 +982,8 @@ function Home() {
   const mine = MINE.find((m) => m.id === params.get('mine'));
   const iv = params.get('kind') === 'interview' || mine?.id === 'interview';
   const level = params.get('level') || '';
+  const focus = Number(params.get('focus')) || 0;
+  const at = Number(params.get('at')) || 0;
   const admin = isAdmin();
   const [search, setSearch] = useState(q);
   const [asking, setAsking] = useState(params.get('ask') === '1');
@@ -963,6 +994,8 @@ function Home() {
     Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
     if (next.get('sort') === 'new') next.delete('sort');
     next.delete('ask');
+    next.delete('focus');
+    next.delete('at');
     setParams(next, { replace: true });
   };
 
@@ -1074,6 +1107,9 @@ function Home() {
           )}
 
           <Feed
+            start={focus ? Math.max(0, at - 3) : 0}
+            focusId={focus}
+            numbered={iv && sort === 'lesson'}
             query={
               mine?.id === 'interview'
                 ? { topic, sort, q, mine: 'answered', kind: 'interview' }
@@ -1440,10 +1476,14 @@ export function ResumeCard({ course = '' }) {
           // "next" = the question after the last opened one; first unopened otherwise
           let pos = 0;
           let after = next.items[0];
-          if (seen.items[0] && total <= 50) {
-            const all = await api.listPosts({ ...base, sort: 'lesson', limit: 50 });
-            pos = all.items.findIndex((p) => p.id === seen.items[0].id) + 1;
-            if (pos) after = all.items[pos] || next.items[0];
+          // walk the lesson-ordered list (50 per request) to find its position
+          for (let off = 0; seen.items[0] && off < total && !pos; off += 50) {
+            const page = await api.listPosts({ ...base, sort: 'lesson', limit: 50, offset: off || undefined });
+            const i = page.items.findIndex((p) => p.id === seen.items[0].id);
+            if (i >= 0) {
+              pos = off + i + 1;
+              after = page.items[i + 1] || (await api.listPosts({ ...base, sort: 'lesson', limit: 1, offset: pos })).items[0] || next.items[0];
+            }
           }
           return { level: l, last: seen.items[0], next: after, seen: seen.total, total, pos };
         }),
@@ -1463,6 +1503,15 @@ export function ResumeCard({ course = '' }) {
           </div>
           <span className="cm-meta">{r.seen}/{r.total}</span>
           <div className="cm-resume-links">
+            {r.last && r.pos > 0 && (
+              <Link
+                to={`/community?kind=interview${course ? `&topic=${encodeURIComponent(course)}` : ''}&level=${r.level.id}&sort=lesson&focus=${r.last.id}&at=${r.pos - 1}`}
+                className="cm-resume-list"
+                title="Siyahıda bu sualın yerini göstər"
+              >
+                📋 Siyahıda
+              </Link>
+            )}
             {r.last && <Link to={`/community/post/${r.last.id}`} className="cm-resume-last" title={r.last.title}>Son: {r.pos ? `#${r.pos}/${r.total} · ` : ''}{r.last.title}</Link>}
             {r.next ? (
               <Link to={`/community/post/${r.next.id}`} className="cm-resume-next" title={r.next.title}>{r.seen ? 'Növbəti →' : 'Başla →'}</Link>

@@ -977,3 +977,7 @@ kbd {
 .cm-next-q { display: flex; flex-direction: column; gap: 2px; margin: 12px 0; padding: 10px 14px; border: 1px solid #93c5fd; border-radius: 10px; background: rgba(37,99,235,.06); text-decoration: none; color: inherit; }
 .cm-next-q strong { color: #1d4ed8; }
 @media (max-width: 640px) { .cm-resume-row { grid-template-columns: 64px 1fr 48px; } .cm-resume-links { grid-column: 1 / -1; } }
+
+.cm-resume-list { flex: none; font-size: 13px; }
+.cm-post.cm-focus { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 10px; background: rgba(37,99,235,.05); }
+.cm-num { flex: none; align-self: center; min-width: 34px; font-size: 12px; font-weight: 600; color: #64748b; }
