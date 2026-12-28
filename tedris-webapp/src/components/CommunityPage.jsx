@@ -1550,7 +1550,7 @@ function NextQuestion({ post }) {
 
 // Shown on course pages that have interview questions (algorithms,
 // arxitektura): that topic's questions, filterable by level.
-export const INTERVIEW_COURSES = ['algorithms', 'arxitektura', 'design-pattern_springboot', 'kafka'];
+export const INTERVIEW_COURSES = ['algorithms', 'arxitektura', 'design-pattern_springboot', 'kafka', 'Developerment-Archtiecture'];
 export function InterviewQuestions({ topic }) {
   const [level, setLevel] = useState('');
   const [state, setState] = useAsync(() => api.listPosts({ topic, kind: 'interview', difficulty: level, sort: 'lesson', limit: 5 }), [topic, level]);
